@@ -998,6 +998,7 @@ function moveTaskToProject(taskId, newProjectId) {
     if (!taskRow) return JSON.stringify({ success: false, error: 'Task not found.' });
 
     const currentProjectId = (taskRow[projCol] || '').toString().trim();
+    let createdAssignment = null;
     if (currentProjectId !== normalizedProjectId) {
       const currentUserEmail = normalizeEmail(getCurrentUser());
       const users = getTableData('Users');
@@ -1021,6 +1022,7 @@ function moveTaskToProject(taskId, newProjectId) {
           if (assignmentsSheet) {
             appendRows(assignmentsSheet, [[normalizedTaskId, currentUserId]]);
             invalidateTableCache('Assignments');
+            createdAssignment = { Assignment_ID: normalizedTaskId, Assignee_ID: currentUserId };
           }
         }
       }
@@ -1033,7 +1035,7 @@ function moveTaskToProject(taskId, newProjectId) {
       invalidateTableCache('Tasks');
     }
 
-    return JSON.stringify({ success: true });
+    return JSON.stringify({ success: true, assignment: createdAssignment });
   } catch (error) {
     return JSON.stringify({ success: false, error: error.message });
   }

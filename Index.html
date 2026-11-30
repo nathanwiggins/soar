@@ -36,8 +36,7 @@
   <div id="app" :class="isDarkMode ? 'bg-gray-950 text-gray-100' : 'bg-gray-50 text-gray-800'" class="w-full h-full flex transition-colors duration-200" v-cloak @click="isUserMenuOpen = false; showAgendaShareDropdown = false; closeDuplicateMenu()">
     <div
       v-if="showProfileModal"
-      class="fixed inset-0 bg-gray-900/50 flex items-center justify-center z-50 px-4"
-      @click.self="closeProfileModal">
+      class="fixed inset-0 bg-gray-900/50 flex items-center justify-center z-50 px-4">
       <div :class="isDarkMode ? 'bg-gray-900 border-gray-700 text-gray-100' : 'bg-white border-gray-100 text-gray-800'" class="w-full max-w-lg rounded-2xl shadow-2xl border">
         <div :class="isDarkMode ? 'border-gray-700' : 'border-gray-100'" class="px-6 py-4 border-b flex items-center justify-between">
           <div>
@@ -113,8 +112,7 @@
 
     <div
       v-if="showSettingsModal"
-      class="fixed inset-0 bg-gray-900/50 flex items-center justify-center z-50 px-4"
-      @click.self="cancelSettingsModal">
+      class="fixed inset-0 bg-gray-900/50 flex items-center justify-center z-50 px-4">
       <div :class="isDarkMode ? 'bg-gray-900 border-gray-700 text-gray-100' : 'bg-white border-gray-100 text-gray-800'" class="w-full max-w-2xl rounded-2xl shadow-2xl border">
         <div :class="isDarkMode ? 'border-gray-700' : 'border-gray-100'" class="px-6 py-4 border-b flex items-center justify-between">
           <div>
@@ -830,7 +828,7 @@
                     class="text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-wider border">
                 {{ getAgendaSectionCount(agenda) }} {{ getAgendaSectionCount(agenda) === 1 ? 'section' : 'sections' }}
               </span>
-              <button v-if="idsMatch(agenda.Creator_ID, currentUserId)" @click.stop="deleteAgenda(agenda.Agenda_ID)" class="text-gray-300 hover:text-red-500 transition-colors">
+              <button v-if="idsMatch(agenda.Creator_ID, currentUserId) && !agenda._syncing" @click.stop="deleteAgenda(agenda.Agenda_ID)" class="text-gray-300 hover:text-red-500 transition-colors">
                 <i class="fa-solid fa-trash text-sm"></i>
               </button>
             </div>
@@ -973,10 +971,10 @@
                       <div class="relative inline-flex items-center">
                         <select
                           :value="normalizeTaskStatusForDisplay(task.Status)"
-                          :disabled="isUpdatingTaskStatus(task.Task_ID)"
+                          :disabled="isUpdatingTaskStatus(task.Task_ID) || isClientId(task.Task_ID)"
                           :class="[
                             statusDropdownColor(task.Status),
-                            isUpdatingTaskStatus(task.Task_ID) ? 'opacity-70 cursor-wait' : 'cursor-pointer hover:ring-2 hover:ring-[#DB0000]/20'
+                            isUpdatingTaskStatus(task.Task_ID) || isClientId(task.Task_ID) ? 'opacity-70 cursor-wait' : 'cursor-pointer hover:ring-2 hover:ring-[#DB0000]/20'
                           ]"
                           class="appearance-none border text-[10px] font-bold pl-2 pr-6 py-1 rounded-full uppercase tracking-wider focus:outline-none focus:ring-2 focus:ring-[#DB0000]/40 transition"
                           title="Update task status"
@@ -1009,14 +1007,15 @@
                         type="button"
                         class="text-gray-300 hover:text-[#C41425] transition-colors disabled:opacity-50"
                         @click.stop="openDuplicateMenu($event, task.Task_ID, task.Project_ID)"
-                        :disabled="isDuplicatingTask(task.Task_ID)"
+                        :disabled="isClientId(task.Task_ID)"
                         title="Duplicate task">
                         <i class="fa-regular fa-copy"></i>
                       </button>
                       <button
                         type="button"
-                        class="text-gray-300 hover:text-[#C41425] transition-colors inline-flex items-center gap-1"
+                        class="text-gray-300 hover:text-[#C41425] transition-colors inline-flex items-center gap-1 disabled:opacity-50"
                         @click.stop="openTaskComments(task)"
+                        :disabled="isClientId(task.Task_ID)"
                         title="Open comments">
                         <i class="fa-regular fa-comments"></i>
                         <span
@@ -1060,7 +1059,7 @@
                       type="button"
                       class="text-xs font-semibold px-2 py-1 rounded-md border border-green-300 text-green-700 hover:bg-green-50 disabled:opacity-60"
                       @click.stop="claimTaskById(task.Task_ID)"
-                      :disabled="isClaimingTask(task.Task_ID)">
+                      :disabled="isClaimingTask(task.Task_ID) || isClientId(task.Task_ID)">
                       {{ isClaimingTask(task.Task_ID) ? 'Claiming...' : 'Claim' }}
                     </button>
                     <div class="flex items-center gap-3">
@@ -1218,7 +1217,7 @@
             class="flex-1 rounded-lg px-3 py-2 text-sm border focus:outline-none focus:ring-2 focus:ring-[#DB0000]/50">
           <button
             type="submit"
-            :disabled="!todoNewItemText.trim() || todoSaving"
+            :disabled="!todoNewItemText.trim()"
             class="bg-[#DB0000] hover:bg-[#C41425] text-white w-9 h-9 rounded-lg flex items-center justify-center disabled:opacity-50 transition-colors flex-shrink-0">
             <i class="fa-solid fa-plus text-sm"></i>
           </button>
@@ -1487,8 +1486,7 @@
 
     <div
       v-if="showAddProjectModal"
-      class="fixed inset-0 bg-gray-900/50 flex items-center justify-center z-50 px-4"
-      @click.self="closeAddProject">
+      class="fixed inset-0 bg-gray-900/50 flex items-center justify-center z-50 px-4">
       <div :class="isDarkMode ? 'bg-gray-900 border-gray-700' : 'bg-white border-gray-100'" class="w-full max-w-xl rounded-2xl shadow-2xl border transition-colors">
         <div :class="isDarkMode ? 'border-gray-700' : 'border-gray-100'" class="px-6 py-4 border-b flex items-center justify-between">
           <h3 :class="isDarkMode ? 'text-gray-100' : 'text-gray-800'" class="text-lg font-semibold">New Project</h3>
@@ -1620,8 +1618,7 @@
 
     <div
       v-if="showAddAgendaModal"
-      class="fixed inset-0 bg-gray-900/50 flex items-center justify-center z-50 px-4"
-      @click.self="closeAddAgenda">
+      class="fixed inset-0 bg-gray-900/50 flex items-center justify-center z-50 px-4">
       <div :class="isDarkMode ? 'bg-gray-900 border-gray-700' : 'bg-white border-gray-100'" class="w-full max-w-xl rounded-2xl shadow-2xl border transition-colors">
         <div :class="isDarkMode ? 'border-gray-700' : 'border-gray-100'" class="px-6 py-4 border-b flex items-center justify-between">
           <h3 :class="isDarkMode ? 'text-gray-100' : 'text-gray-800'" class="text-lg font-semibold">New Meeting Agenda</h3>
@@ -1677,8 +1674,7 @@
 
     <div
       v-if="showProjectDetailsModal && projectDetailsForm"
-      class="fixed inset-0 bg-gray-900/50 flex items-center justify-center z-50 px-4"
-      @click.self="closeProjectInfo">
+      class="fixed inset-0 bg-gray-900/50 flex items-center justify-center z-50 px-4">
       <div
         :class="isDarkMode ? 'bg-gray-900 border-gray-700 text-gray-100' : 'bg-white border-gray-100 text-gray-800'"
         class="w-full max-w-2xl rounded-2xl shadow-2xl border max-h-[90vh] overflow-y-auto">
@@ -1696,7 +1692,7 @@
                 : (isDarkMode ? 'border-gray-600 text-gray-300 hover:bg-gray-800' : 'border-gray-300 text-gray-600 hover:bg-gray-50')"
               class="px-3 py-2 rounded-lg text-sm font-medium border transition-colors"
               @click="!isTodoItemInList('project', projectDetailsForm.projectId) && addLinkedTodoItem('project', projectDetailsForm.projectId, projectDetailsForm.projectTitle)"
-              :disabled="todoSaving || isTodoItemInList('project', projectDetailsForm.projectId)">
+              :disabled="isClientId(projectDetailsForm.projectId) || isTodoItemInList('project', projectDetailsForm.projectId)">
               <i class="fa-solid fa-list-check mr-1"></i>
               {{ isTodoItemInList('project', projectDetailsForm.projectId) ? 'In To-Do' : 'Add to To-Do' }}
             </button>
@@ -1907,21 +1903,21 @@
                 : (isDarkMode ? 'border-gray-600 text-gray-300 hover:bg-gray-800' : 'border-gray-300 text-gray-600 hover:bg-gray-50')"
               class="px-3 py-2 rounded-lg text-sm font-medium border transition-colors"
               @click="!isTodoItemInList('task', taskDetailsForm.taskId) && addLinkedTodoItem('task', taskDetailsForm.taskId, taskDetailsForm.taskTitle)"
-              :disabled="todoSaving || isTodoItemInList('task', taskDetailsForm.taskId)">
+              :disabled="isTaskDetailsUnsaved || isTodoItemInList('task', taskDetailsForm.taskId)">
               <i class="fa-solid fa-list-check mr-1"></i>
               {{ isTodoItemInList('task', taskDetailsForm.taskId) ? 'In To-Do' : 'Add to To-Do' }}
             </button>
             <button
               v-if="!isEditingTask"
-              class="btn-action-red px-3 py-2 rounded-lg text-sm font-medium transition-colors"
-              @click="enableTaskEdit">
-              Edit Task
+              class="btn-action-red px-3 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-60"
+              @click="enableTaskEdit"
+              :disabled="isTaskDetailsSyncing">
+              {{ isTaskDetailsSyncing ? 'Syncing...' : 'Edit Task' }}
             </button>
             <button
               :class="isDarkMode ? 'text-gray-400 hover:text-gray-200' : 'text-gray-400 hover:text-gray-600'"
               class="transition-colors"
-              @click="closeTaskInfo"
-              :disabled="savingTask">
+              @click="closeTaskInfo">
               <i class="fa-solid fa-xmark text-lg"></i>
             </button>
           </div>
@@ -1954,8 +1950,9 @@
               <button
                 type="button"
                 :class="isDarkMode ? 'border-gray-600 text-gray-300 hover:bg-gray-800' : 'border-gray-300 text-gray-600 hover:bg-gray-50'"
-                class="text-xs px-2 py-1 rounded-md border font-medium transition-colors"
-                @click="openTaskDetailsComments">
+                class="text-xs px-2 py-1 rounded-md border font-medium transition-colors disabled:opacity-50"
+                @click="openTaskDetailsComments"
+                :disabled="isTaskDetailsUnsaved">
                 <i class="fa-regular fa-comment mr-1"></i>Add Comment
               </button>
             </div>
@@ -2016,8 +2013,9 @@
                   
                   <input type="checkbox"
                          :checked="subtask.Status === 'Complete'"
+                         :disabled="subtask._syncing"
                          @change="toggleSubtask(subtask, $event.target.checked)"
-                         class="h-4 w-4 ml-1 text-[#DB0000] rounded border-gray-300 focus:ring-[#DB0000] cursor-pointer">
+                         class="h-4 w-4 ml-1 text-[#DB0000] rounded border-gray-300 focus:ring-[#DB0000] cursor-pointer disabled:opacity-50 disabled:cursor-wait">
                   <input
                     v-if="isEditingTask"
                     v-model="subtask.Subtask_Title"
@@ -2039,16 +2037,15 @@
                   </span>
                   
                   <div v-if="isEditingTask" class="flex items-center gap-1">
-                    <button type="button" @click="removeExistingSubtask(subtask.Subtask_ID)" class="text-red-500 hover:text-red-700 h-8 w-8 rounded-md disabled:opacity-50" :disabled="deletingSubtaskIds.includes(subtask.Subtask_ID)" aria-label="Delete subtask">
-                      <i v-if="deletingSubtaskIds.includes(subtask.Subtask_ID)" class="fa-solid fa-spinner fa-spin text-sm"></i>
-                      <i v-else class="fa-solid fa-xmark text-sm"></i>
+                    <button type="button" @click="removeExistingSubtask(subtask.Subtask_ID)" class="text-red-500 hover:text-red-700 h-8 w-8 rounded-md disabled:opacity-50" :disabled="subtask._syncing" aria-label="Delete subtask">
+                      <i class="fa-solid fa-xmark text-sm"></i>
                     </button>
                   </div>
                   <button
                     v-if="!isEditingTask"
                     type="button"
                     @click.stop="!isTodoItemInList('subtask', subtask.Subtask_ID) && addLinkedTodoItem('subtask', subtask.Subtask_ID, subtask.Subtask_Title)"
-                    :disabled="todoSaving || isTodoItemInList('subtask', subtask.Subtask_ID)"
+                    :disabled="subtask._syncing || isTodoItemInList('subtask', subtask.Subtask_ID)"
                     :class="isTodoItemInList('subtask', subtask.Subtask_ID)
                       ? (isDarkMode ? 'text-green-400' : 'text-green-600')
                       : (isDarkMode ? 'text-gray-500 hover:text-gray-200' : 'text-gray-400 hover:text-gray-700')"
@@ -2296,28 +2293,28 @@
             <button
               class="btn-action-red px-4 py-2 rounded-lg text-sm font-medium disabled:opacity-60 transition-colors"
               @click="completeTask"
-              :disabled="savingTask || deletingTask || completingTask || isCompleteStatus(taskDetailsForm.status)">
+              :disabled="savingTask || deletingTask || completingTask || isTaskDetailsSyncing || isCompleteStatus(taskDetailsForm.status)">
               {{ completingTask ? 'Syncing...' : (isCompleteStatus(taskDetailsForm.status) ? taskCompleteStatus : 'Complete Task') }}
             </button>
             <button
               v-if="idsMatch(taskDetailsForm.creatorId, currentUserId)"
               class="px-4 py-2 rounded-lg text-sm font-medium border border-red-300 text-red-600 hover:bg-red-50 disabled:opacity-60"
               @click="deleteTask"
-              :disabled="savingTask || deletingTask || completingTask">
+              :disabled="savingTask || deletingTask || completingTask || isTaskDetailsSyncing">
               {{ deletingTask ? 'Deleting...' : 'Delete Task' }}
             </button>
             <button
               :class="isDarkMode ? 'border-gray-600 text-gray-200 hover:bg-gray-800' : 'border-gray-300 text-gray-700 hover:bg-gray-50'"
               class="px-4 py-2 rounded-lg text-sm font-medium border disabled:opacity-60"
               @click.stop="openDuplicateMenu($event, taskDetailsForm.taskId, taskDetailsForm.projectId)"
-              :disabled="savingTask || deletingTask || completingTask || isDuplicatingTask(taskDetailsForm.taskId)">
-              {{ isDuplicatingTask(taskDetailsForm.taskId) ? 'Duplicating...' : 'Duplicate Task' }}
+              :disabled="savingTask || deletingTask || completingTask || isTaskDetailsUnsaved">
+              Duplicate Task
             </button>
             <button
               v-if="isPublicProject(getProjectById(taskDetailsForm.projectId)) && taskDetailsAssigneeUsers.length === 0 && (isSharedOnProject(taskDetailsForm.projectId, currentUserId) || idsMatch(getProjectById(taskDetailsForm.projectId)?.Creator_ID, currentUserId))"
               class="px-4 py-2 rounded-lg text-sm font-medium border border-green-300 text-green-700 hover:bg-green-50 disabled:opacity-60"
               @click="claimTaskById(taskDetailsForm.taskId)"
-              :disabled="isClaimingTask(taskDetailsForm.taskId)">
+              :disabled="isClaimingTask(taskDetailsForm.taskId) || isTaskDetailsSyncing">
               {{ isClaimingTask(taskDetailsForm.taskId) ? 'Claiming...' : 'Claim Task' }}
             </button>
             <button
@@ -2325,7 +2322,7 @@
               :class="isDarkMode ? 'border-gray-600 text-gray-200 hover:bg-gray-800' : 'border-gray-300 text-gray-700 hover:bg-gray-50'"
               class="px-4 py-2 rounded-lg text-sm font-medium border disabled:opacity-60"
               @click="unclaimTaskById(taskDetailsForm.taskId)"
-              :disabled="isUnclaimingTask(taskDetailsForm.taskId)">
+              :disabled="isUnclaimingTask(taskDetailsForm.taskId) || isTaskDetailsSyncing">
               {{ isUnclaimingTask(taskDetailsForm.taskId) ? 'Unclaiming...' : 'Unclaim Task' }}
             </button>
           </div>
@@ -2334,8 +2331,7 @@
             <button
               :class="isDarkMode ? 'border-gray-600 text-gray-200 hover:bg-gray-800' : 'border-gray-300 text-gray-700 hover:bg-gray-50'"
               class="px-4 py-2 rounded-lg text-sm font-medium border"
-              @click="isEditingTask ? cancelTaskEdit() : closeTaskInfo()"
-              :disabled="savingTask || deletingTask || completingTask">
+              @click="isEditingTask ? cancelTaskEdit() : closeTaskInfo()">
               {{ isEditingTask ? 'Cancel' : 'Close' }}
             </button>
             <button
@@ -2352,8 +2348,7 @@
 
     <div
       v-if="showCommentModal && commentModalTask"
-      class="fixed inset-0 bg-gray-900/50 flex items-center justify-center z-[70] px-4"
-      @click.self="closeCommentModal">
+      class="fixed inset-0 bg-gray-900/50 flex items-center justify-center z-[70] px-4">
       <div :class="isDarkMode ? 'bg-gray-900 border-gray-700 text-gray-100' : 'bg-white border-gray-100 text-gray-800'" class="w-full max-w-2xl rounded-2xl shadow-2xl border max-h-[90vh] overflow-y-auto">
         <div :class="isDarkMode ? 'border-gray-700 bg-gray-900' : 'border-gray-100 bg-white'" class="px-6 py-4 border-b flex items-center justify-between sticky top-0 z-10">
           <div>
@@ -2468,7 +2463,7 @@
         </div>
       </div>
     </div>
-    <div v-if="showAgendaModal && activeAgenda" class="fixed inset-0 bg-gray-900/50 flex items-center justify-center z-50 px-4" @click.self="closeAgendaModal">
+    <div v-if="showAgendaModal && activeAgenda" class="fixed inset-0 bg-gray-900/50 flex items-center justify-center z-50 px-4">
       <div :class="isDarkMode ? 'bg-gray-900 border-gray-700' : 'bg-white border-gray-100'" class="w-full max-w-4xl rounded-2xl shadow-2xl border max-h-[90vh] flex flex-col" @click="showNewSessionPrompt = false">
         
         <div :class="isDarkMode ? 'border-gray-700' : 'border-gray-100'" class="px-6 pt-4 pb-3 border-b shrink-0">
@@ -2689,8 +2684,8 @@
             <button v-if="activeSessionIndex !== -1 && activeSessionIndex > 0" class="px-3 py-2 rounded-lg text-sm border font-medium transition-colors" :class="isDarkMode ? 'border-gray-600 text-gray-400' : 'border-gray-300 text-gray-500'" disabled>
               Read-only
             </button>
-            <button v-else @click="saveSession" class="btn-action-red px-5 py-2 rounded-lg font-medium shadow" :disabled="savingSession">
-              {{ savingSession ? 'Saving...' : 'Save Session' }}
+            <button v-else @click="saveSession" class="btn-action-red px-5 py-2 rounded-lg font-medium shadow disabled:opacity-60" :disabled="savingSession || activeAgenda._syncing">
+              {{ activeAgenda._syncing ? 'Syncing...' : (savingSession ? 'Saving...' : 'Save Session') }}
             </button>
           </div>
         </div>

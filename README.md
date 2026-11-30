@@ -106,7 +106,7 @@
 - **Update a task quickly**: Use the status pill/dropdown on a task card to choose `Not Started`, `Upcoming`, `Review`, `In Progress`, `Ongoing`, `On Hold`, `Cancelled`, `Closeout`, or `Complete`.
 - **Open details**: Click a project title to open **Project Details**. Click a task card to open **Task Details**.
 - **Comment on tasks**: Click the speech-bubble icon on a task card to open **Comments**, type in **Write a comment...**, optionally use `@` mentions, then click **Post Comment**.
-- **Create an agenda**: Go to **Meeting Agendas**, click **New Agenda**. The agenda editor opens with no sessions. Click **New Session** and choose blank or copy-from-previous, add headers/items/tasks, optionally click **Share**, then click **Save Session**.
+- **Create an agenda**: Go to **Meeting Agendas**, click **New Agenda**. The agenda editor opens right away with no sessions. Click **New Session** and choose blank or copy-from-previous, add headers/items/tasks, optionally click **Share**, then click **Save Session**.
 - **Customize**: Open the user menu at the lower-left, then use **Profile**, **Settings**, or **Dark Mode**.
 
 ---
@@ -118,6 +118,8 @@ This section is written as a practical, non-technical guide. It uses the exact i
 ### Main Layout
 
 SOAR has a left sidebar, a top header, a main work area, a lower-left user menu, and a lower-right chat bubble.
+
+Pop-up windows (modals) such as **Task Details**, **Project Details**, **Comments**, **Settings**, **My Profile**, and the agenda editor only close with their own **Close**, **Cancel**, or **X** buttons. Clicking the dimmed area outside a modal does nothing, so unsaved work isn't lost by an accidental click.
 
 #### Left sidebar tabs
 
@@ -148,6 +150,8 @@ The **To-Do List** is a personal checklist stored per user in Script Properties.
 - **Removing an item**: hover the row and click the trash icon.
 - **Clearing the list**: click the reset icon in the sidebar header, then confirm. This removes all items without changing the originals.
 - Completed items remain in the list with a strikethrough until explicitly removed or the list is reset.
+- Every change (adding, checking off, removing, clearing, reordering) shows up instantly and saves in the background, one request at a time, so quick successive changes never overwrite each other. If a save fails, the change is undone and an error toast appears; for a linked item, the original project, task, or subtask status is restored too.
+- A linked item whose project, task, or subtask has since been deleted can still be checked off; only the To-Do item changes.
 
 #### Lower-left user menu
 
@@ -228,9 +232,11 @@ Each task card shows:
 - priority icon/label when priority is set;
 - due date when set, color-coded: yellow if due within 7 days, orange if due within 1 day, red if overdue (gray for completed tasks).
 
-Task cards can be dragged between project columns. Only the task creator can drag a task. Moving a task to a different project additionally requires the user to be the creator of both the source and target project. When dragging over an unauthorized project, a red "Not authorized to move here" banner appears; authorized targets show a blue "Move to: [Project]" banner. Cross-project moves persist the task's new `Project_ID` via `moveTaskToProject()`, and the user's task order is saved per-user via `saveUserSortOrder()`. Press **Cmd/Ctrl+Z** to undo the last cross-project move. Moving an unclaimed task out of a Public Project automatically assigns the moving creator to it, since only they are permitted to move it out in the first place.
+Task cards can be dragged between project columns. Only the task creator can drag a task. Moving a task to a different project additionally requires the user to be the creator of both the source and target project. When dragging over an unauthorized project, a red "Not authorized to move here" banner appears; authorized targets show a blue "Move to: [Project]" banner. Cross-project moves persist the task's new `Project_ID` via `moveTaskToProject()`, and the user's task order is saved per-user via `saveUserSortOrder()`. Press **Cmd/Ctrl+Z** to undo the last cross-project move. Moving an unclaimed task out of a Public Project automatically assigns the moving creator to it, since only they are permitted to move it out in the first place; the assignment appears on the card immediately so the task stays visible. If the server rejects a move (or an undo), the task is moved back to where it was and an error toast appears. If the sort order cannot be saved, a toast warns that it may revert on other devices.
 
-Hover a task card and press **Cmd/Ctrl+C** to copy it, then press **Cmd/Ctrl+V** to paste a duplicate. The same shortcut works while **Task Details** is open, copying/pasting the task currently shown in the modal. Both shortcuts are ignored while typing in a text field.
+A task that was just created, duplicated, or edited shows **Syncing...** next to its title until the server confirms it. You can still click it to open **Task Details**; actions that change the task wait until syncing finishes (see [Task Details](#task-details-editing-completing-deleting)).
+
+Hover a task card and press **Cmd/Ctrl+C** to copy it, then press **Cmd/Ctrl+V** to paste a duplicate. The same shortcut works while **Task Details** is open, copying/pasting the task currently shown in the modal. Both shortcuts are ignored while typing in a text field. Duplicates appear immediately (marked **Syncing...**) along with their assignees and subtasks; if the server rejects the copy, it is removed and an error toast appears. A brand-new task that is still syncing cannot be duplicated until it finishes saving.
 
 ### Creating a Project
 
@@ -335,9 +341,11 @@ Footer buttons:
 - **Complete**: displayed in the same button position when the task is already complete.
 - **Delete Task**: deletes the task and related assignments. Only visible to the task creator.
 - **Duplicate Task**: opens a **Duplicate into** menu listing the current project (labeled **This project**) followed by every other project visible to you, sorted by title. Picking a project creates an independent copy of the task, including its assignees and subtasks, in that project via `duplicateTask(taskId, targetProjectId)`. You do not need to own the target project. When copying into a different project, only assignees you are allowed to assign (yourself and your reporting chain) are kept; if none remain, you become the assignee. Public Projects are labeled **Public** in the menu.
-- **Save Changes**: saves edits.
+- **Save Changes**: saves edits. Changes, including newly added subtasks, appear immediately and the modal stays open; if the save fails, everything reverts and an error toast appears.
 - **Cancel**: cancels edit mode.
-- **Close**: closes the modal when not editing.
+- **Close**: closes the modal when not editing. You can close it while a save is still syncing.
+
+While the task is syncing, **Edit Task** reads **Syncing...** and **Edit Task**, **Complete Task**, **Delete Task**, **Claim Task**, and **Unclaim Task** are disabled until the server confirms. For a brand-new task that has not finished saving, **Add Comment**, **Add to To-Do**, and **Duplicate Task** are also disabled, and its subtasks cannot be checked off yet; once it saves, the modal switches to the saved task automatically. If creating the task fails, the modal closes.
 
 Completed-task behavior:
 
@@ -358,6 +366,7 @@ In **Task Details**:
 
 - Click **Edit Task** to edit subtask titles, add new subtasks, delete subtasks, or drag to reorder subtasks.
 - A subtask checkbox toggles status between `Incomplete` and `Complete`.
+- Deleting or reordering a subtask takes effect immediately. If the server rejects the change, the subtask is restored (or the previous order comes back) and an error toast appears. The same happens if a checkbox change fails.
 
 ### Recurring Tasks
 
@@ -481,7 +490,7 @@ Creating an agenda:
 1. Go to **Meeting Agendas**.
 2. Click **New Agenda**. The **New Meeting Agenda** modal opens.
 3. Enter a **Title** (required) and optional **Description**, then click **Create Agenda**.
-4. SOAR creates the agenda and opens the editor. No sessions exist yet.
+4. SOAR opens the editor immediately while the agenda is created in the background. No sessions exist yet. **Save Session** reads **Syncing...** until the agenda finishes saving (usually a second or two); if creation fails, the editor closes and an error toast appears.
 6. Click **New Session** (visible to the agenda creator) and choose **Blank** or **Copy from previous session**.
 7. Set the date shown in the session navigation bar.
 8. Click **+ Add Header** to create a section.
@@ -660,6 +669,7 @@ Footer buttons:
 - Add plain text items from the input at the bottom of the panel.
 - Add linked items (projects, tasks, subtasks) via **Add to To-Do** in their detail views.
 - Checking off a linked item updates the original entity's status; unchecking reverses it.
+- Changes appear instantly and are undone with an error toast if saving fails.
 - Remove individual items with the trash icon (hover to reveal) or clear everything with the reset button.
 - Completed items remain visible with a strikethrough until removed or the list is reset.
 - Stored per user in Script Properties.
@@ -768,6 +778,7 @@ Footer buttons:
 - **Reactive Data**: Refs for `users`, `projects`, `tasks`, `subtasks`, `assignments`, `comments`, `agendas`, `agendaShares`, and `agendaSessions`.
 - **State Management**: Computed properties for current user, visibility, assignee summaries, project summaries, calendar entries, agenda ownership, shared agendas, supervisor selections, and supervisor completed assignments (`supervisorCompletedTasks`).
 - **Data Sync**: `getGlobalVersionHash()` checks whether cached payload data is still current; if not, `getInitialPayload()` reloads app data.
+- **Optimistic Updates**: Every write updates local state before calling the server. New records get temporary client IDs from `makeClientId()` (containing `-local-`, detected with `isClientId()`) and a `_syncing` flag that renders as **Syncing...**. When the server responds, temporary records are swapped for the real ones (`swapTempTask` for created or duplicated tasks); on failure the previous state is restored and `showToast()` explains what happened. Actions that need a real server ID (comments, duplicating, adding to To-Do, saving a new agenda's first session) stay disabled until it arrives. To-Do requests run one at a time through `enqueueTodoRequest()` so concurrent writes to the per-user list never overwrite each other.
 - **UI Framework**: Tailwind CSS, Font Awesome icons, SortableJS/Vue Draggable, and Marked for assistant markdown rendering.
 
 ### Backend Communication
@@ -803,7 +814,7 @@ Footer buttons:
 1. User clicks "+ Add Task" at the bottom of a project column.
 2. Vue opens the "Add Task" modal for that project.
 3. User fills Task Title, Due Date, Priority, Assigned To, Description, and optional Subtasks.
-4. User clicks "Create Task".
+4. User clicks "Create Task". Vue closes the modal and immediately adds a temporary task, its assignments, and its subtasks (marked Syncing...).
 5. Vue calls createTask(projectId, taskInput) with assignee User_IDs and subtask titles.
 6. Apps Script validates project, title, assignees, assignee permissions, priority, and date.
 7. Apps Script generates Task_ID (T-00000001 style) with LockService.
@@ -813,7 +824,7 @@ Footer buttons:
 11. Apps Script invalidates table caches and bumps the global data version.
 12. Apps Script sends task-assignment notifications according to recipient settings.
 13. Apps Script returns the created task, assignments, and subtasks.
-14. Vue updates local state, closes the modal, and re-renders the board.
+14. Vue swaps the temporary records for the returned ones (or removes them and shows an error toast on failure).
 ```
 
 ---
@@ -1229,6 +1240,8 @@ Creates an independent copy of a task, including its assignees and subtasks, in 
 
 **Returns**: `{success: true, task: {...}, assignments: [...], subtasks: [...]}`
 
+The client shows the copy immediately using the same assignee and subtask rules, then replaces it with the returned records.
+
 #### `updateTask(taskId, taskInput)`
 Updates task metadata, project, assignees, and newly added subtasks.
 
@@ -1266,6 +1279,8 @@ The **Delete Permanently** button in **Past Assignments** calls the same backend
 
 #### `moveTaskToProject(taskId, newProjectId)`
 Moves a task to another project by updating its `Project_ID`. Enforces that the calling user is the creator of both the source and target project. Returns an error if the permission check fails. Moving an unclaimed task (zero assignees) out of a Public Project automatically assigns the moving creator to it, so it never lands in the destination project with no assignee.
+
+**Returns**: `{success: true, assignment: {Assignment_ID, Assignee_ID} | null}`, where `assignment` is the auto-created assignment when one was added.
 
 #### `processRecurringTasks()`
 Background job intended to run via the daily `runDailyTriggers()` entry point — see [Time-Driven Triggers](#time-driven-triggers). Scans `Tasks` for rows with a non-blank `Recurrence_Rule` whose `Due_Date` has arrived (is today or earlier), creates the next occurrence with the due date advanced by `Recurrence_Interval` (skipping ahead past any already-elapsed occurrences), and copies its assignees and subtasks (reset to `Incomplete`). The original row's `Recurrence_Rule`/`Recurrence_Interval`/`Recurrence_End_Date` are cleared so it does not spawn duplicates on the next run; the new occurrence carries the recurrence forward. If `Recurrence_End_Date` is set and the next occurrence would fall after it, the series ends instead of creating a new task. Sends the same **Task assignments** notification a manually-created task would send. Requires the `Recurrence_Rule`, `Recurrence_Interval`, and `Recurrence_End_Date` columns to exist on `Tasks`; returns `0` and does nothing otherwise. Returns the number of occurrences created.
@@ -1374,6 +1389,39 @@ Persists current user's font scale and notification settings.
 
 #### `getUserSettingsByEmail(email)`
 Loads stored settings or defaults.
+
+### To-Do Functions
+
+Each user's To-Do list is a JSON array stored in the `soar_todo:{email}` Script Property. Items have `id`, `type` (`text`, `project`, `task`, or `subtask`), `label`, `linkedId`, and `completed`.
+
+#### `getTodoList()`
+Returns the current user's items.
+
+**Returns**: `{success: true, items: [...]}`
+
+#### `appendTodoTextItem(itemId, label)`
+Appends a plain-text item. Uses the client-supplied `itemId` when given (generating one with the `soar_todo_counter` property otherwise), and does nothing if an item with that ID already exists.
+
+**Returns**: `{success: true, items: [...]}`
+
+#### `addLinkedTodoItem(type, linkedId, label, itemId)`
+Appends an item linked to a project, task, or subtask. Uses the client-supplied `itemId` when it is not already taken. If the entity is already on the list, nothing is added.
+
+**Returns**: `{success: true, items: [...], alreadyLinked?: true}`
+
+#### `toggleTodoItemComplete(itemId, completed)`
+Sets an item's `completed` flag. For a linked item whose entity still exists, also updates the entity's status (`Complete`/`Not Started` for tasks via `updateTaskStatus`, `Completed`/`Not Started` for projects, `Complete`/`Incomplete` for subtasks). If that status update fails, the To-Do item is left unchanged and the error is returned.
+
+**Returns**: `{success: true, items: [...], task: {...} | null}`, where `task` is the updated task row for linked task items.
+
+#### `removeTodoItem(itemId)`
+Removes one item.
+
+#### `resetTodoList()`
+Removes every item without changing linked entities.
+
+#### `saveTodoList(itemsJson)`
+Overwrites the whole list. The client uses it to persist drag-and-drop reordering.
 
 ### Notification Functions
 
@@ -1517,6 +1565,7 @@ In [Notifications.js](Notifications.js), add notification helpers and check user
 - **Subtasks.js**: Subtask CRUD and ordering.
 - **Comments.js**: Task comments, resolved state, mention extraction.
 - **Agendas.js**: Agenda CRUD and sharing rows.
+- **TodoList.js**: Per-user To-Do list storage and linked-item completion.
 - **Notifications.js**: Email notification workflows.
 - **Settings.js**: Per-user notification and font-scale settings.
 - **Bootstrap.js**: Initial app payload.
