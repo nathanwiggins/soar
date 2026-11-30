@@ -58,7 +58,30 @@ function saveTodoList(itemsJson) {
   return JSON.stringify({ success: true });
 }
 
-function addLinkedTodoItem(type, linkedId, label) {
+function appendTodoTextItem(itemId, label) {
+  const email = normalizeEmail(getCurrentUser());
+  if (!email) return JSON.stringify({ success: false, error: 'Not authenticated.' });
+  const normalizedLabel = label ? label.toString().trim() : '';
+  if (!normalizedLabel) return JSON.stringify({ success: false, error: 'Item text is required.' });
+  const normalizedItemId = itemId ? itemId.toString().trim() : '';
+
+  const items = readTodoItems(email);
+  if (normalizedItemId && items.some((item) => item.id === normalizedItemId)) {
+    return JSON.stringify({ success: true, items });
+  }
+
+  items.push({
+    id: normalizedItemId || generateTodoId(),
+    type: 'text',
+    label: normalizedLabel,
+    linkedId: null,
+    completed: false
+  });
+  writeTodoItems(email, items);
+  return JSON.stringify({ success: true, items });
+}
+
+function addLinkedTodoItem(type, linkedId, label, itemId) {
   const email = normalizeEmail(getCurrentUser());
   if (!email) return JSON.stringify({ success: false, error: 'Not authenticated.' });
   const validTypes = ['project', 'task', 'subtask'];
@@ -71,8 +94,9 @@ function addLinkedTodoItem(type, linkedId, label) {
   const alreadyLinked = items.some((item) => item.type === type && item.linkedId === normalizedLinkedId);
   if (alreadyLinked) return JSON.stringify({ success: true, items, alreadyLinked: true });
 
+  const normalizedItemId = itemId ? itemId.toString().trim() : '';
   const newItem = {
-    id: generateTodoId(),
+    id: normalizedItemId && !items.some((item) => item.id === normalizedItemId) ? normalizedItemId : generateTodoId(),
     type,
     label: normalizedLabel,
     linkedId: normalizedLinkedId,
@@ -93,40 +117,57 @@ function toggleTodoItemComplete(itemId, completed) {
 
   item.completed = Boolean(completed);
 
-  if (item.linkedId) {
+  let linkedResult = null;
+  if (item.linkedId && linkedTodoTargetExists(item.type, item.linkedId)) {
     if (item.type === 'task') {
-      updateTaskStatus(item.linkedId, completed ? 'Complete' : 'Not Started');
+      linkedResult = JSON.parse(updateTaskStatus(item.linkedId, completed ? 'Complete' : 'Not Started'));
     } else if (item.type === 'project') {
-      updateProjectStatusForTodo(item.linkedId, completed ? 'Completed' : 'Not Started');
+      linkedResult = updateProjectStatusForTodo(item.linkedId, completed ? 'Completed' : 'Not Started');
     } else if (item.type === 'subtask') {
-      updateSubtaskStatus(item.linkedId, Boolean(completed));
+      linkedResult = JSON.parse(updateSubtaskStatus(item.linkedId, Boolean(completed)));
     }
   }
 
+  if (linkedResult && !linkedResult.success) {
+    return JSON.stringify({ success: false, error: linkedResult.error || `Failed to update the linked ${item.type}.` });
+  }
+
   writeTodoItems(email, items);
-  return JSON.stringify({ success: true, items });
+  return JSON.stringify({ success: true, items, task: linkedResult && linkedResult.task ? linkedResult.task : null });
+}
+
+function linkedTodoTargetExists(type, linkedId) {
+  const tableByType = {
+    task: { sheetName: 'Tasks', idField: 'Task_ID' },
+    project: { sheetName: 'Projects', idField: 'Project_ID' },
+    subtask: { sheetName: 'Subtasks', idField: 'Subtask_ID' }
+  };
+  const config = tableByType[type];
+  const normalizedLinkedId = linkedId ? linkedId.toString().trim() : '';
+  if (!config || !normalizedLinkedId) return false;
+  return getTableData(config.sheetName).some((row) => (row[config.idField] || '').toString().trim() === normalizedLinkedId);
 }
 
 function updateProjectStatusForTodo(projectId, status) {
   const normalizedId = projectId ? projectId.toString().trim() : '';
-  if (!normalizedId) return;
+  if (!normalizedId) return { success: false, error: 'Project ID is required.' };
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Projects');
-  if (!sheet) return;
+  if (!sheet) return { success: false, error: 'Projects sheet was not found.' };
   try {
     const data = sheet.getDataRange().getValues();
-    if (data.length <= 1) return;
-    const headers = data[0];
+    const headers = data[0] || [];
     const idCol = headers.indexOf('Project_ID');
     const statusCol = headers.indexOf('Status');
-    if (idCol === -1 || statusCol === -1) return;
+    if (idCol === -1 || statusCol === -1) return { success: false, error: 'Projects sheet is missing Project_ID or Status column.' };
     const rowIndex = data.findIndex((row, i) => i > 0 && (row[idCol] || '').toString().trim() === normalizedId);
-    if (rowIndex < 0) return;
+    if (rowIndex < 0) return { success: false, error: 'Project not found.' };
     const updatedRow = data[rowIndex].slice();
     updatedRow[statusCol] = status;
     updateRowValues(sheet, rowIndex + 1, updatedRow);
     invalidateTableCache('Projects');
+    return { success: true };
   } catch (e) {
-    Logger.log('updateProjectStatusForTodo error: ' + (e.message || e));
+    return { success: false, error: e && e.message ? e.message : 'Failed to update project status.' };
   }
 }
 

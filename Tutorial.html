@@ -13,7 +13,7 @@
 - **Update a task quickly**: Use the status pill/dropdown on a task card to choose `Not Started`, `Upcoming`, `Review`, `In Progress`, `Ongoing`, `On Hold`, `Cancelled`, `Closeout`, or `Complete`.
 - **Open details**: Click a project title to open **Project Details**. Click a task card to open **Task Details**.
 - **Comment on tasks**: Click the speech-bubble icon on a task card to open **Comments**, type in **Write a comment...**, optionally use `@` mentions, then click **Post Comment**.
-- **Create an agenda**: Go to **Meeting Agendas**, click **New Agenda**. The editor opens with no sessions. Click **New Session**, choose blank or copy from previous, add headers/items/tasks, optionally click **Share**, then click **Save Session**.
+- **Create an agenda**: Go to **Meeting Agendas**, click **New Agenda**. The editor opens right away with no sessions. Click **New Session**, choose blank or copy from previous, add headers/items/tasks, optionally click **Share**, then click **Save Session**.
 - **Customize**: Open the user menu at the lower-left, then use **Profile**, **Settings**, or **Dark Mode**.
 
 ---
@@ -23,6 +23,8 @@
 ### Main Layout
 
 SOAR has a left sidebar, a top header, a main work area, a lower-left user menu, and a lower-right chat bubble.
+
+Pop-up windows (modals) such as **Task Details**, **Project Details**, **Comments**, **Settings**, **My Profile**, and the agenda editor only close with their own **Close**, **Cancel**, or **X** buttons. Clicking the dimmed area outside a modal does nothing, so unsaved work isn't lost by an accidental click.
 
 #### Left sidebar tabs
 
@@ -102,9 +104,11 @@ Each task card shows:
 - priority icon/label when priority is set;
 - due date when set, color-coded: yellow if due within 7 days, orange if due within 1 day, red if overdue (gray for completed tasks).
 
-Task cards can be dragged between project columns. Only the task creator can drag a task. Moving a task to a different project additionally requires the user to be the creator of both the source and target project. When hovering over a project you are not authorized to drop into, a red "Not authorized to move here" banner appears. Authorized targets show a blue "Move to: [Project]" banner. Task ordering is saved privately per user and does not affect other users' views. Press **Cmd/Ctrl+Z** to undo the last cross-project task move. Moving an unclaimed task out of a Public Project automatically assigns the moving creator to it, since only they are permitted to move it out in the first place.
+Task cards can be dragged between project columns. Only the task creator can drag a task. Moving a task to a different project additionally requires the user to be the creator of both the source and target project. When hovering over a project you are not authorized to drop into, a red "Not authorized to move here" banner appears. Authorized targets show a blue "Move to: [Project]" banner. Task ordering is saved privately per user and does not affect other users' views. Press **Cmd/Ctrl+Z** to undo the last cross-project task move. Moving an unclaimed task out of a Public Project automatically assigns the moving creator to it, since only they are permitted to move it out in the first place; the assignment appears on the card immediately. If the server rejects a move (or an undo), the task jumps back to where it was and an error message appears in the corner. If your task order can't be saved, a message warns that it may revert on your other devices.
 
-Hover a task card and press **Cmd/Ctrl+C** to copy it, then press **Cmd/Ctrl+V** to paste a duplicate. The same shortcut works while **Task Details** is open, copying/pasting the task currently shown in the modal. Both shortcuts are ignored while typing in a text field.
+Changes in SOAR show up instantly and save in the background. A task that was just created, duplicated, or edited shows **Syncing...** next to its title until it finishes saving, usually within a second or two. You can still click it to open **Task Details**. If a save fails, SOAR undoes the change and shows an error message in the corner of the screen.
+
+Hover a task card and press **Cmd/Ctrl+C** to copy it, then press **Cmd/Ctrl+V** to paste a duplicate. The same shortcut works while **Task Details** is open, copying/pasting the task currently shown in the modal. Both shortcuts are ignored while typing in a text field. The duplicate appears immediately with its assignees and subtasks; if it can't be saved, it disappears and an error message appears. A brand-new task that is still syncing can't be duplicated until it finishes saving.
 
 ### Creating a Project
 
@@ -211,9 +215,11 @@ Footer buttons:
 - **Duplicate Task**: opens a **Duplicate into** menu. The current project is listed first (labeled **This project**), followed by every other project you can see, sorted by title. Pick a project to create an independent copy of the task, including its assignees and subtasks, in that project. You don't need to own the project to duplicate a task into it. When the target is a **Public Project** (labeled **Public**), the copy starts unclaimed. When the target is a different private project, the copy keeps only the assignees you're allowed to assign (yourself and your reporting chain); anyone else is left off. If no assignees remain, or the original task had none, you become the copy's assignee.
 - **Claim Task**: shown only for an unclaimed task in a **Public Project** when you are shared on the project (or are its creator); makes you the task's sole assignee.
 - **Unclaim Task**: shown only when you are the current assignee of a claimed task in a **Public Project** (or are the project creator); removes the assignee and returns the task to the shared pool.
-- **Save Changes**: saves edits.
+- **Save Changes**: saves edits. Your changes, including new subtasks, appear immediately; if the save fails, they revert and an error message appears.
 - **Cancel**: cancels edit mode.
-- **Close**: closes the modal when not editing.
+- **Close**: closes the modal when not editing. You can close it while a save is still syncing.
+
+While a task is syncing, the **Edit Task** button reads **Syncing...**, and **Edit Task**, **Complete Task**, **Delete Task**, **Claim Task**, and **Unclaim Task** are disabled until it finishes. For a brand-new task that hasn't finished saving yet, **Add Comment**, **Add to To-Do**, and **Duplicate Task** are also disabled and its subtasks can't be checked off yet. Once it saves, the modal updates automatically. If creating the task fails, the modal closes.
 
 Completed-task behavior:
 
@@ -234,6 +240,7 @@ In **Task Details**:
 
 - Click **Edit Task** to edit subtask titles, add new subtasks, delete subtasks, or drag to reorder subtasks.
 - A subtask checkbox toggles status between `Incomplete` and `Complete`.
+- Deleting or reordering a subtask takes effect immediately. If it can't be saved, the subtask comes back (or the previous order is restored) and an error message appears. The same happens if checking a subtask off fails.
 
 ### Recurring Tasks
 
@@ -357,17 +364,30 @@ Creating an agenda and first session:
 1. Go to **Meeting Agendas**.
 2. Click **New Agenda**. The **New Meeting Agenda** modal opens.
 3. Enter a **Title** (required) and optional **Description**, then click **Create Agenda**.
-4. SOAR creates the agenda and opens the editor. No sessions exist yet.
+4. SOAR opens the editor immediately while the agenda is created in the background. No sessions exist yet. **Save Session** reads **Syncing...** until the agenda finishes saving, usually a second or two. If creating the agenda fails, the editor closes and an error message appears.
 6. Click **New Session** (visible to the agenda creator) and choose **Blank** or **Copy from previous session**.
 7. The session navigation bar shows "New Session · [date input]". Set the date.
 8. Click **+ Add Header** to create a section.
 9. Inside a section:
    - click **+ Text Item** to add a free-text agenda item;
    - use **+ Link Task** dropdown to embed a task from a visible project;
-   - linked task cards display the task title, status badge, assignee avatars, priority, and due date;
+   - linked task cards display the task title, status badge, the task's project (a small color dot and project name next to the status badge; hover for the full name if it's cut off), assignee avatars, priority, and due date;
    - click **View** on a linked task (visible on hover) to open **Task Details**.
-10. Drag agenda items to reorder them within sections.
+10. Drag agenda items by their grip handle to reorder them within a section, or drop them into a different section (header) to move them there. While you drag, empty sections show a dashed drop zone. Items in past (read-only) sessions can't be dragged. Click **Save Session** to keep the new arrangement.
 11. Click **Save Session**.
+
+Opening and editing together:
+
+- Every time you open an agenda, SOAR loads the latest version from the server. A short **Loading the latest version...** window appears first, so you always start from what was most recently saved. If you reopen an agenda while your own save is still finishing, SOAR waits for that save before loading.
+- If the agenda was deleted or you no longer have access, SOAR tells you and removes it from your list.
+- Several people can have the same agenda open at once. When you click **Save Session**, SOAR compares your edits with anything someone else saved since you opened it and merges the two:
+  - Changes to different headers or items, and new headers or items from either person, are all kept.
+  - Items moved between headers by one person stay moved.
+  - If you both edited the same text item, both versions are kept, with theirs placed right after yours.
+  - If you both changed the same header title, agenda title, description, or session date, your version is kept.
+  - If one person deleted an item or header that the other edited, it is kept, so no one's edits are lost. Items left without a header go into a **Recovered items** header.
+  - Sharing changes from both people are combined: anyone either of you added gets access, and anyone either of you removed loses it.
+- After a merge, a message tells you that someone else's changes were combined with yours and lists any overlapping edits. Reopen the agenda to see the merged result.
 
 Navigating sessions:
 
@@ -496,6 +516,8 @@ Footer buttons:
 - Remove individual items with the trash icon (hover the row to reveal it).
 - Clear the entire list with the reset icon in the sidebar header; a confirmation dialog appears first.
 - Completed items remain in the list with a strikethrough until removed or reset.
+- Every change (adding, checking off, removing, clearing, or dragging to reorder) appears instantly and saves in the background. If saving fails, the change is undone and an error message appears; for a linked item, the original project, task, or subtask goes back to its previous status too.
+- A linked item whose project, task, or subtask has been deleted can still be checked off; only the To-Do item changes.
 - The To-Do list is stored per user in Script Properties and persists across sessions.
 
 ### Meeting Agendas
@@ -508,6 +530,8 @@ Footer buttons:
 - Agenda creators can create new sessions (blank or copied from the previous session), delete sessions, delete the agenda, and edit the current session. Only the creator can perform these destructive actions; non-creators see an error toast if they attempt them.
 - Organize session content with headers; add free-text items with **+ Text Item**; embed task references with **+ Link Task**.
 - Open linked tasks using **View**.
+- Each time an agenda opens, it loads the latest saved version from the server.
+- Simultaneous edits by different people are merged automatically when saving, with a notice describing any overlaps.
 
 ✅ **Secure Sharing**
 - Share agendas with specific SOAR users through **Share** → **Share Agenda**.
