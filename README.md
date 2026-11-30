@@ -497,7 +497,7 @@ Creating an agenda:
 9. Inside a section:
    - click **+ Text Item** to add a free-text agenda item;
    - use **+ Link Task** dropdown to embed a task from a visible project;
-   - linked task cards display the task title, status badge, assignee avatars, priority, and due date;
+   - linked task cards display the task title, status badge, the task's project (a small color dot and project name next to the status badge; hover for the full name if it's cut off), assignee avatars, priority, and due date;
    - click **View** on a linked task (visible on hover) to open **Task Details**.
 10. Drag agenda items by their grip handle to reorder them within a section, or drop them into a different section (header) to move them there. While you drag, empty sections show a dashed drop zone. Items in past (read-only) sessions can't be dragged. Click **Save Session** to keep the new arrangement.
 11. Click **Save Session**.

@@ -4141,6 +4141,8 @@
           .createAgenda(trimmedTitle, trimmedDescription);
       };
 
+      const getAgendaTaskProject = (taskId) => getProjectById(getTaskById(taskId)?.Project_ID);
+
       const getSessionsForAgenda = (agendaId) => {
         return agendaSessions.value
           .filter(s => idsMatch(s.Agenda_ID, agendaId))
@@ -5418,6 +5420,7 @@
         hasPriority,
         getPriorityTitle,
         getProjectDotStyle,
+        getAgendaTaskProject,
         getProjectTaskCardStyle,
         getProjectCalendarTaskStyle,
         normalizePriority,

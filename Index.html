@@ -2619,10 +2619,20 @@
                   
                   <template v-else-if="item.type === 'task'">
                     <div :class="isDarkMode ? 'bg-gray-900 border-gray-700' : 'bg-white border-gray-100'" class="flex-1 rounded-xl border p-3 shadow-sm">
-                      <div class="flex justify-between items-start mb-2">
-                        <span :class="statusColor(getTaskById(item.taskId)?.Status)" class="text-[9px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
-                          {{ normalizeTaskStatusForDisplay(getTaskById(item.taskId)?.Status) }}
-                        </span>
+                      <div class="flex justify-between items-start mb-2 gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                          <span :class="statusColor(getTaskById(item.taskId)?.Status)" class="text-[9px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider flex-shrink-0">
+                            {{ normalizeTaskStatusForDisplay(getTaskById(item.taskId)?.Status) }}
+                          </span>
+                          <span
+                            v-if="getAgendaTaskProject(item.taskId)"
+                            :class="isDarkMode ? 'text-gray-500' : 'text-gray-400'"
+                            class="inline-flex items-center gap-1 min-w-0 text-[10px] font-medium"
+                            :title="`Project: ${getAgendaTaskProject(item.taskId).Project_Title || ''}`">
+                            <span class="w-1.5 h-1.5 rounded-full flex-shrink-0" :style="getProjectDotStyle(getAgendaTaskProject(item.taskId))"></span>
+                            <span class="truncate">{{ getAgendaTaskProject(item.taskId).Project_Title }}</span>
+                          </span>
+                        </div>
                         <button @click.stop="openTaskInfo(getTaskById(item.taskId))" class="opacity-0 group-hover:opacity-100 transition-opacity text-xs text-blue-500 hover:underline flex items-center gap-1">
                           View <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                         </button>
