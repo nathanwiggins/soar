@@ -502,6 +502,19 @@ Creating an agenda:
 10. Drag agenda items by their grip handle to reorder them within a section, or drop them into a different section (header) to move them there. While you drag, empty sections show a dashed drop zone. Items in past (read-only) sessions can't be dragged. Click **Save Session** to keep the new arrangement.
 11. Click **Save Session**.
 
+Opening and editing together:
+
+- Every time you open an agenda, SOAR loads the latest version from the server. A short **Loading the latest version...** window appears first, so you always start from what was most recently saved. If you reopen an agenda while your own save is still finishing, SOAR waits for that save before loading.
+- If the agenda was deleted or you no longer have access, SOAR tells you and removes it from your list.
+- Several people can have the same agenda open at once. When you click **Save Session**, SOAR compares your edits with anything someone else saved since you opened it and merges the two:
+  - Changes to different headers or items, and new headers or items from either person, are all kept.
+  - Items moved between headers by one person stay moved.
+  - If you both edited the same text item, both versions are kept, with theirs placed right after yours.
+  - If you both changed the same header title, agenda title, description, or session date, your version is kept.
+  - If one person deleted an item or header that the other edited, it is kept, so no one's edits are lost. Items left without a header go into a **Recovered items** header.
+  - Sharing changes from both people are combined: anyone either of you added gets access, and anyone either of you removed loses it.
+- After a merge, a message tells you that someone else's changes were combined with yours and lists any overlapping edits. Reopen the agenda to see the merged result.
+
 Navigating sessions:
 
 - The session navigation bar shows **Session N of M · [date]**.
@@ -624,6 +637,8 @@ Footer buttons:
 - Agenda creators can create a new session (blank or copied from the previous session), delete sessions, and edit the current session's content.
 - Organize session content with headers; add free-text items with **+ Text Item**; embed task references with **+ Link Task**.
 - Open linked tasks using **View**.
+- Each time an agenda opens, it loads the latest saved version from the server.
+- Simultaneous edits by different people are merged automatically when saving, with a notice describing any overlaps.
 
 ✅ **Secure Sharing**
 - Share agendas with specific SOAR users through **Share** → **Share Agenda**.
@@ -778,7 +793,7 @@ Footer buttons:
 - **Reactive Data**: Refs for `users`, `projects`, `tasks`, `subtasks`, `assignments`, `comments`, `agendas`, `agendaShares`, and `agendaSessions`.
 - **State Management**: Computed properties for current user, visibility, assignee summaries, project summaries, calendar entries, agenda ownership, shared agendas, supervisor selections, and supervisor completed assignments (`supervisorCompletedTasks`).
 - **Data Sync**: `getGlobalVersionHash()` checks whether cached payload data is still current; if not, `getInitialPayload()` reloads app data.
-- **Optimistic Updates**: Every write updates local state before calling the server. New records get temporary client IDs from `makeClientId()` (containing `-local-`, detected with `isClientId()`) and a `_syncing` flag that renders as **Syncing...**. When the server responds, temporary records are swapped for the real ones (`swapTempTask` for created or duplicated tasks); on failure the previous state is restored and `showToast()` explains what happened. Actions that need a real server ID (comments, duplicating, adding to To-Do, saving a new agenda's first session) stay disabled until it arrives. To-Do requests run one at a time through `enqueueTodoRequest()` so concurrent writes to the per-user list never overwrite each other.
+- **Optimistic Updates**: Every write updates local state before calling the server. New records get temporary client IDs from `makeClientId()` (containing `-local-`, detected with `isClientId()`) and a `_syncing` flag that renders as **Syncing...**. When the server responds, temporary records are swapped for the real ones (`swapTempTask` for created or duplicated tasks); on failure the previous state is restored and `showToast()` explains what happened. Actions that need a real server ID (comments, duplicating, adding to To-Do, saving a new agenda's first session) stay disabled until it arrives. To-Do requests run one at a time through `enqueueTodoRequest()` so concurrent writes to the per-user list never overwrite each other. Opening an agenda is the one deliberate exception: it always fetches fresh data with `getAgendaDetails()` before showing the editor (see [Meeting Agendas](#meeting-agendas)).
 - **UI Framework**: Tailwind CSS, Font Awesome icons, SortableJS/Vue Draggable, and Marked for assistant markdown rendering.
 
 ### Backend Communication
@@ -1338,16 +1353,22 @@ Creates a new blank agenda template (no sessions).
 
 **Returns**: `{success: true, agenda: {...}}`
 
-#### `updateAgenda(agendaId, title, description, sharedUserIds)`
-Updates an agenda's title, description, and sharing permissions.
+#### `getAgendaDetails(agendaId)`
+Returns the current server copy of one agenda, its sessions (sorted by date descending), and its sharing rows. Called every time the agenda editor opens. Fails with `removed: true` if the agenda no longer exists or the current user is neither its creator nor shared on it.
+
+**Returns**: `{success: true, agenda: {...}, sessions: [...], shares: [{Agenda_ID, User_ID}]}`
+
+#### `updateAgenda(agendaId, title, description, sharedUserIds, baseAgenda)`
+Updates an agenda's title, description, and sharing permissions. Runs under a script lock.
 
 **Parameters**:
 - `agendaId` (string): Agenda_ID.
 - `title` (string): agenda title.
 - `description` (string): agenda description.
 - `sharedUserIds` (array): `User_ID` values with access.
+- `baseAgenda` (object, optional): `{title, description, sharedUserIds}` as they were when the editor opened. When provided, the save is merged with whatever is currently stored. A field changed only by someone else keeps their value, a field you changed takes yours (yours wins if both changed it), and the share list becomes the stored list plus the users you added minus the users you removed. Without it, the values overwrite the stored ones.
 
-**Returns**: `{success: true, agenda: {...}, shares: [...]}`
+**Returns**: `{success: true, agenda: {...}, shares: [...], merged: boolean, conflicts: [string]}`, where `merged` is `true` when both you and someone else changed the agenda, and `conflicts` describes fields you both changed.
 
 #### `deleteAgenda(agendaId)`
 Deletes an agenda, all its sessions, and associated sharing permissions. Only the agenda creator may call this; others receive an error.
@@ -1362,15 +1383,21 @@ Creates a new session for the agenda. Only the agenda creator may call this.
 
 **Returns**: `{success: true, session: {...}}`
 
-#### `updateAgendaSession(sessionId, sessionDate, contentJson)`
-Updates an existing session's date and content.
+#### `updateAgendaSession(sessionId, sessionDate, contentJson, baseSession)`
+Updates an existing session's date and content. Runs under a script lock so two saves never interleave.
 
 **Parameters**:
 - `sessionId` (string): Session_ID.
 - `sessionDate` (string): `YYYY-MM-DD` meeting date.
 - `contentJson` (string): stringified JSON array of agenda sections/items.
+- `baseSession` (object, optional): `{sessionDate, contentJson}` as they were when the editor loaded this session. When provided and the stored content has changed since, `mergeAgendaContent()` performs a three-way merge of base, your content, and the stored content, matching headers and items by `id`:
+  - Additions from either side are kept. One-sided edits, deletions, moves, and reorders are applied.
+  - When both sides edited the same text item, both versions are kept (the other person's version is inserted right after yours with a new `id`).
+  - When both changed the same header title, the item's header, or the session date, your value wins.
+  - An edit beats a deletion. Items whose header no longer exists move to a new **Recovered items** header.
+  - If only the stored copy changed, it is kept as-is. Without `baseSession`, the content overwrites the stored copy.
 
-**Returns**: `{success: true, session: {...}}`
+**Returns**: `{success: true, session: {...}, merged: boolean, conflicts: [string]}`, where `merged` is `true` when both you and someone else changed the session, and `conflicts` holds human-readable descriptions of overlapping edits.
 
 #### `getAgendaSessions(agendaId)`
 Returns all sessions for an agenda sorted by date descending.

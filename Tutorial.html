@@ -376,6 +376,19 @@ Creating an agenda and first session:
 10. Drag agenda items by their grip handle to reorder them within a section, or drop them into a different section (header) to move them there. While you drag, empty sections show a dashed drop zone. Items in past (read-only) sessions can't be dragged. Click **Save Session** to keep the new arrangement.
 11. Click **Save Session**.
 
+Opening and editing together:
+
+- Every time you open an agenda, SOAR loads the latest version from the server. A short **Loading the latest version...** window appears first, so you always start from what was most recently saved. If you reopen an agenda while your own save is still finishing, SOAR waits for that save before loading.
+- If the agenda was deleted or you no longer have access, SOAR tells you and removes it from your list.
+- Several people can have the same agenda open at once. When you click **Save Session**, SOAR compares your edits with anything someone else saved since you opened it and merges the two:
+  - Changes to different headers or items, and new headers or items from either person, are all kept.
+  - Items moved between headers by one person stay moved.
+  - If you both edited the same text item, both versions are kept, with theirs placed right after yours.
+  - If you both changed the same header title, agenda title, description, or session date, your version is kept.
+  - If one person deleted an item or header that the other edited, it is kept, so no one's edits are lost. Items left without a header go into a **Recovered items** header.
+  - Sharing changes from both people are combined: anyone either of you added gets access, and anyone either of you removed loses it.
+- After a merge, a message tells you that someone else's changes were combined with yours and lists any overlapping edits. Reopen the agenda to see the merged result.
+
 Navigating sessions:
 
 - The session navigation bar shows **Session N of M · [date]**.
@@ -517,6 +530,8 @@ Footer buttons:
 - Agenda creators can create new sessions (blank or copied from the previous session), delete sessions, delete the agenda, and edit the current session. Only the creator can perform these destructive actions; non-creators see an error toast if they attempt them.
 - Organize session content with headers; add free-text items with **+ Text Item**; embed task references with **+ Link Task**.
 - Open linked tasks using **View**.
+- Each time an agenda opens, it loads the latest saved version from the server.
+- Simultaneous edits by different people are merged automatically when saving, with a notice describing any overlaps.
 
 ✅ **Secure Sharing**
 - Share agendas with specific SOAR users through **Share** → **Share Agenda**.

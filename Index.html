@@ -2463,7 +2463,20 @@
         </div>
       </div>
     </div>
-    <div v-if="showAgendaModal && activeAgenda" class="fixed inset-0 bg-gray-900/50 flex items-center justify-center z-50 px-4">
+    <div v-if="showAgendaModal && agendaLoading" class="fixed inset-0 bg-gray-900/50 flex items-center justify-center z-50 px-4">
+      <div :class="isDarkMode ? 'bg-gray-900 border-gray-700' : 'bg-white border-gray-100'" class="w-full max-w-md rounded-2xl shadow-2xl border">
+        <div :class="isDarkMode ? 'border-gray-700' : 'border-gray-100'" class="px-6 py-4 border-b flex items-center justify-between">
+          <h3 :class="isDarkMode ? 'text-gray-100' : 'text-gray-800'" class="text-lg font-semibold truncate pr-4">{{ loadingAgendaTitle || 'Agenda' }}</h3>
+          <button @click="closeAgendaModal" class="text-gray-400 hover:text-gray-600 transition-colors" title="Close"><i class="fa-solid fa-xmark text-lg"></i></button>
+        </div>
+        <div :class="isDarkMode ? 'text-gray-300' : 'text-gray-600'" class="px-6 py-10 flex flex-col items-center gap-3 text-sm">
+          <i class="fa-solid fa-spinner fa-spin text-2xl text-[#DB0000]"></i>
+          <span>Loading the latest version...</span>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="showAgendaModal && activeAgenda && !agendaLoading" class="fixed inset-0 bg-gray-900/50 flex items-center justify-center z-50 px-4">
       <div :class="isDarkMode ? 'bg-gray-900 border-gray-700' : 'bg-white border-gray-100'" class="w-full max-w-4xl rounded-2xl shadow-2xl border max-h-[90vh] flex flex-col" @click="showNewSessionPrompt = false">
         
         <div :class="isDarkMode ? 'border-gray-700' : 'border-gray-100'" class="px-6 pt-4 pb-3 border-b shrink-0">
