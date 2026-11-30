@@ -286,7 +286,7 @@ Turning **Public Project** off is blocked with an error if the project still has
 
 1. On **Project Board**, find the target project column.
 2. Click **+ Add Task** at the bottom of that project column.
-3. The **Add Task** modal opens and shows `Project: {Project_Title}` below the heading.
+3. The **Add Task** modal opens and shows `Project: {Project_Title}` below the heading. When **Add Task** is opened from an agenda item instead, it also shows a **Project** dropdown with a **+ New project...** option (see **Creating a task from an agenda item** under **Meeting Agendas**).
 4. Complete fields:
    - **Task Title**: required; placeholder **Enter task title**.
    - **Due Date**: optional date picker.
@@ -499,8 +499,17 @@ Creating an agenda:
    - use **+ Link Task** dropdown to embed a task from a visible project;
    - linked task cards display the task title, status badge, the task's project (a small color dot and project name next to the status badge; hover for the full name if it's cut off), assignee avatars, priority, and due date;
    - click **View** on a linked task (visible on hover) to open **Task Details**.
+   - hover a non-empty text item and click the **+** (square-plus) icon to create a task from it (see **Creating a task from an agenda item** below).
 10. Drag agenda items by their grip handle to reorder them within a section, or drop them into a different section (header) to move them there. While you drag, empty sections show a dashed drop zone. Items in past (read-only) sessions can't be dragged. Click **Save Session** to keep the new arrangement.
 11. Click **Save Session**.
+
+Creating a task from an agenda item:
+
+1. In the current (editable) session, hover a text item that has text and click the **+** (square-plus) icon. Past sessions don't show it.
+2. The **Add Task** form opens above the agenda. The first non-empty line of the item becomes the **Task Title**, and any remaining lines become the **Description**. Both can be edited.
+3. Choose where the task goes from the **Project** dropdown, which lists every project you can see, sorted by title, with Public Projects labeled **(Public)**. Choose **+ New project...** to open the full **New Project** form; after you click **Create Project**, you return to **Add Task** with the new project selected.
+4. Fill in the remaining fields as usual and click **Create Task**.
+5. The text item stays where it is, and a linked task card for the new task appears right below it. The task is created immediately. The linked card is part of the agenda, so it is kept when you click **Save Session**, like any other edit. **Save Session** reads **Syncing...** until the new task (and any new project) has finished saving. If creating the task fails, the linked card is removed and an error message appears.
 
 Opening and editing together:
 
@@ -637,6 +646,7 @@ Footer buttons:
 - Agenda creators can create a new session (blank or copied from the previous session), delete sessions, and edit the current session's content.
 - Organize session content with headers; add free-text items with **+ Text Item**; embed task references with **+ Link Task**.
 - Open linked tasks using **View**.
+- Turn any text item into a task (in an existing or brand-new project) with the **+** icon; a linked task card is added below the text.
 - Each time an agenda opens, it loads the latest saved version from the server.
 - Simultaneous edits by different people are merged automatically when saving, with a notice describing any overlaps.
 

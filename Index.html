@@ -1285,7 +1285,7 @@
 
     <div
       v-if="showAddTaskModal"
-      class="fixed inset-0 bg-gray-900/50 flex items-center justify-center z-50 px-4"
+      class="fixed inset-0 bg-gray-900/50 flex items-center justify-center z-[65] px-4"
       >
       <div :class="isDarkMode ? 'bg-gray-900 border-gray-700' : 'bg-white border-gray-100'" class="w-full max-w-xl rounded-2xl shadow-2xl border transition-colors max-h-[90vh] overflow-y-auto">
         <div :class="isDarkMode ? 'border-gray-700' : 'border-gray-100'" class="px-6 py-4 border-b flex items-center justify-between">
@@ -1305,6 +1305,21 @@
         </div>
 
         <div class="p-6 space-y-5">
+          <div v-if="addTaskAgendaSource">
+            <label :class="isDarkMode ? 'text-gray-200' : 'text-gray-700'" class="block text-sm font-medium mb-2">Project</label>
+            <select
+              :value="selectedProject?.Project_ID || ''"
+              @change="selectTaskFormProject($event)"
+              :class="isDarkMode ? 'bg-gray-800 border-gray-600 text-gray-100 focus:ring-[#DB0000]' : 'bg-gray-50 border-gray-300 text-gray-900 focus:ring-[#DB0000]'"
+              class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2">
+              <option value="" disabled>Select a project</option>
+              <option v-for="project in taskFormProjectOptions" :key="'task-form-project-' + project.Project_ID" :value="project.Project_ID">
+                {{ project.Project_Title }}{{ isPublicProject(project) ? ' (Public)' : '' }}
+              </option>
+              <option value="__new__">+ New project...</option>
+            </select>
+          </div>
+
           <div>
             <label :class="isDarkMode ? 'text-gray-200' : 'text-gray-700'" class="block text-sm font-medium mb-2">Task Title</label>
             <input
@@ -1486,7 +1501,7 @@
 
     <div
       v-if="showAddProjectModal"
-      class="fixed inset-0 bg-gray-900/50 flex items-center justify-center z-50 px-4">
+      class="fixed inset-0 bg-gray-900/50 flex items-center justify-center z-[66] px-4">
       <div :class="isDarkMode ? 'bg-gray-900 border-gray-700' : 'bg-white border-gray-100'" class="w-full max-w-xl rounded-2xl shadow-2xl border transition-colors">
         <div :class="isDarkMode ? 'border-gray-700' : 'border-gray-100'" class="px-6 py-4 border-b flex items-center justify-between">
           <h3 :class="isDarkMode ? 'text-gray-100' : 'text-gray-800'" class="text-lg font-semibold">New Project</h3>
@@ -2668,6 +2683,7 @@
                     </div>
                   </template>
 
+                  <button v-if="item.type === 'text' && activeSessionIndex <= 0 && (item.content || '').trim()" @click="openTaskFromAgendaItem(item)" class="text-gray-400 hover:text-[#DB0000] mt-2 opacity-0 group-hover:opacity-100 transition-opacity" title="Create a task from this item"><i class="fa-solid fa-square-plus"></i></button>
                   <button v-if="activeSessionIndex <= 0 || activeSessionIndex === -1" @click="removeAgendaItem(hIndex, iIndex)" class="text-gray-400 hover:text-red-500 mt-2 opacity-0 group-hover:opacity-100 transition-opacity"><i class="fa-solid fa-xmark"></i></button>
                 </div>
               </template>
@@ -2716,8 +2732,8 @@
             <button v-if="activeSessionIndex !== -1 && activeSessionIndex > 0" class="px-3 py-2 rounded-lg text-sm border font-medium transition-colors" :class="isDarkMode ? 'border-gray-600 text-gray-400' : 'border-gray-300 text-gray-500'" disabled>
               Read-only
             </button>
-            <button v-else @click="saveSession" class="btn-action-red px-5 py-2 rounded-lg font-medium shadow disabled:opacity-60" :disabled="savingSession || activeAgenda._syncing">
-              {{ activeAgenda._syncing ? 'Syncing...' : (savingSession ? 'Saving...' : 'Save Session') }}
+            <button v-else @click="saveSession" class="btn-action-red px-5 py-2 rounded-lg font-medium shadow disabled:opacity-60" :disabled="savingSession || activeAgenda._syncing || agendaHasUnsyncedTasks">
+              {{ activeAgenda._syncing || agendaHasUnsyncedTasks ? 'Syncing...' : (savingSession ? 'Saving...' : 'Save Session') }}
             </button>
           </div>
         </div>

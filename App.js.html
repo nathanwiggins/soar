@@ -216,6 +216,7 @@
       const showAddProjectModal = ref(false);
       const showAddAgendaModal = ref(false);
       const selectedProject = ref(null);
+      const addTaskAgendaSource = ref(null);
       const creatingTask = ref(false);
       const creatingProject = ref(false);
       const creatingAgenda = ref(false);
@@ -2745,6 +2746,7 @@
       };
 
       const discardTempTask = (tempId) => {
+        replaceAgendaTaskReference(tempId, null);
         tasks.value = tasks.value.filter((t) => !idsMatch(t.Task_ID, tempId));
         assignments.value = assignments.value.filter((a) => !idsMatch(a.Assignment_ID, tempId));
         subtasks.value = subtasks.value.filter((s) => !idsMatch(s.Task_ID, tempId));
@@ -2772,6 +2774,7 @@
           loadCommentsForTopic(syncedTask.Task_ID);
         }
         if (idsMatch(hoveredTaskId.value, tempId)) hoveredTaskId.value = syncedTask.Task_ID;
+        replaceAgendaTaskReference(tempId, syncedTask.Task_ID);
       };
 
       const duplicateTaskById = (taskId, targetProjectId) => {
@@ -3172,9 +3175,65 @@
 
       const closeAddProject = () => {
         showAddProjectModal.value = false;
+        projectFormReturnsToTask = false;
+      };
+
+      let projectFormReturnsToTask = false;
+      const pendingProjectSyncs = new Map();
+      const resolvedProjectIds = new Map();
+
+      const whenProjectSynced = (projectId, onReady, onFail) => {
+        const key = normalizeId(projectId);
+        if (!isClientId(key)) {
+          onReady(key);
+          return;
+        }
+        if (resolvedProjectIds.has(key)) {
+          const realId = resolvedProjectIds.get(key);
+          if (realId) {
+            onReady(realId);
+          } else {
+            onFail();
+          }
+          return;
+        }
+        const waiters = pendingProjectSyncs.get(key) || [];
+        waiters.push({ onReady, onFail });
+        pendingProjectSyncs.set(key, waiters);
+      };
+
+      const settleProjectSync = (tempId, realId) => {
+        const key = normalizeId(tempId);
+        resolvedProjectIds.set(key, realId || null);
+        const waiters = pendingProjectSyncs.get(key) || [];
+        pendingProjectSyncs.delete(key);
+        waiters.forEach(({ onReady, onFail }) => (realId ? onReady(realId) : onFail()));
+      };
+
+      const taskFormProjectOptions = computed(() => {
+        const options = visibleProjects.value
+          .slice()
+          .sort((a, b) => (a.Project_Title || '').toString().localeCompare((b.Project_Title || '').toString()));
+        if (selectedProject.value && !options.some((project) => idsMatch(project.Project_ID, selectedProject.value.Project_ID))) {
+          options.unshift(selectedProject.value);
+        }
+        return options;
+      });
+
+      const selectTaskFormProject = (event) => {
+        const value = event?.target?.value || '';
+        if (value === '__new__') {
+          event.target.value = selectedProject.value?.Project_ID || '';
+          resetProjectForm();
+          projectFormReturnsToTask = true;
+          showAddProjectModal.value = true;
+          return;
+        }
+        selectedProject.value = value ? getProjectById(value) : null;
       };
 
       const openAddTask = (project) => {
+        addTaskAgendaSource.value = null;
         selectedProject.value = project;
         resetTaskForm();
         const assignableIdSet = new Set(assignableUsers.value.map((user) => normalizeId(user?.User_ID)).filter(Boolean));
@@ -3187,7 +3246,49 @@
         showAssigneeDropdown.value = false;
         showAddTaskModal.value = false;
         selectedProject.value = null;
+        addTaskAgendaSource.value = null;
       };
+
+      const openTaskFromAgendaItem = (item) => {
+        if (!activeAgenda.value || !item || item.type !== 'text') return;
+        const lines = (item.content || '').split(/\r?\n/);
+        const titleIndex = lines.findIndex((line) => line.trim());
+        if (titleIndex < 0) return;
+        openAddTask(null);
+        newTaskForm.value.taskTitle = lines[titleIndex].trim();
+        newTaskForm.value.description = lines.slice(titleIndex + 1).join('\n').trim();
+        addTaskAgendaSource.value = { agendaId: activeAgenda.value.Agenda_ID, itemId: item.id };
+      };
+
+      const insertAgendaTaskLink = (source, taskId) => {
+        if (!source || !activeAgenda.value || !idsMatch(activeAgenda.value.Agenda_ID, source.agendaId)) return;
+        const headers = Array.isArray(activeAgenda.value.headers) ? activeAgenda.value.headers : [];
+        for (const header of headers) {
+          if (!Array.isArray(header.items)) continue;
+          const itemIndex = header.items.findIndex((item) => item.id === source.itemId);
+          if (itemIndex >= 0) {
+            header.items.splice(itemIndex + 1, 0, { id: Date.now().toString(), type: 'task', taskId });
+            return;
+          }
+        }
+      };
+
+      const replaceAgendaTaskReference = (tempId, realId) => {
+        const headers = Array.isArray(activeAgenda.value?.headers) ? activeAgenda.value.headers : [];
+        headers.forEach((header) => {
+          if (!Array.isArray(header.items)) return;
+          if (realId) {
+            header.items.forEach((item) => {
+              if (item.type === 'task' && idsMatch(item.taskId, tempId)) item.taskId = realId;
+            });
+          } else {
+            header.items = header.items.filter((item) => !(item.type === 'task' && idsMatch(item.taskId, tempId)));
+          }
+        });
+      };
+
+      const agendaHasUnsyncedTasks = computed(() => (Array.isArray(activeAgenda.value?.headers) ? activeAgenda.value.headers : [])
+        .some((header) => (Array.isArray(header.items) ? header.items : []).some((item) => item.type === 'task' && isClientId(item.taskId))));
 
       const setPriority = (value) => {
         newTaskForm.value.priority = value;
@@ -3229,6 +3330,7 @@
         }
 
         const projectId = selectedProject.value.Project_ID;
+        const agendaSource = addTaskAgendaSource.value;
         const tempId = makeClientId('TASK');
         const tempTask = {
           Task_ID: tempId,
@@ -3258,47 +3360,58 @@
           _syncing: true
         }));
 
+        const taskInput = {
+          taskTitle: trimmedTitle,
+          dueDate: newTaskForm.value.dueDate,
+          description: newTaskForm.value.description,
+          priority: newTaskForm.value.priority,
+          recurrenceRule: newTaskForm.value.recurrenceRule,
+          recurrenceInterval: newTaskForm.value.recurrenceInterval,
+          recurrenceEndDate: newTaskForm.value.recurrenceEndDate,
+          assigneeIds: isTaskForPublicProject ? [] : newTaskForm.value.assigneeIds.slice(),
+          subtasks: subtaskTitles
+        };
+
         creatingTask.value = true;
         tasks.value.push(tempTask);
         assignments.value.push(...tempAssignments);
         if (tempSubtasks.length > 0) subtasks.value.push(...tempSubtasks);
         closeAddTask();
+        if (agendaSource) insertAgendaTaskLink(agendaSource, tempId);
 
-        google.script.run
-          .withSuccessHandler((response) => {
-            creatingTask.value = false;
+        const sendCreateTask = (targetProjectId) => {
+          google.script.run
+            .withSuccessHandler((response) => {
+              creatingTask.value = false;
 
-            const result = parseRunResponse(response);
-            if (!result || !result.success) {
+              const result = parseRunResponse(response);
+              if (!result || !result.success) {
+                discardTempTask(tempId);
+                showToast(result?.error || 'Failed to create task.');
+                return;
+              }
+
+              if (result.task) {
+                swapTempTask(tempId, result.task, result.assignments, result.subtasks);
+              } else {
+                discardTempTask(tempId);
+                fetchData();
+              }
+            })
+            .withFailureHandler((error) => {
+              creatingTask.value = false;
               discardTempTask(tempId);
-              showToast(result?.error || 'Failed to create task.');
-              return;
-            }
+              console.error('Failed to add task:', error);
+              showToast('Failed to create task. Please try again.');
+            })
+            .createTask(targetProjectId, taskInput);
+        };
 
-            if (result.task) {
-              swapTempTask(tempId, result.task, result.assignments, result.subtasks);
-            } else {
-              discardTempTask(tempId);
-              fetchData();
-            }
-          })
-          .withFailureHandler((error) => {
-            creatingTask.value = false;
-            discardTempTask(tempId);
-            console.error('Failed to add task:', error);
-            showToast('Failed to create task. Please try again.');
-          })
-          .createTask(projectId, {
-            taskTitle: trimmedTitle,
-            dueDate: newTaskForm.value.dueDate,
-            description: newTaskForm.value.description,
-            priority: newTaskForm.value.priority,
-            recurrenceRule: newTaskForm.value.recurrenceRule,
-            recurrenceInterval: newTaskForm.value.recurrenceInterval,
-            recurrenceEndDate: newTaskForm.value.recurrenceEndDate,
-            assigneeIds: isTaskForPublicProject ? [] : newTaskForm.value.assigneeIds,
-            subtasks: subtaskTitles
-          });
+        whenProjectSynced(projectId, sendCreateTask, () => {
+          creatingTask.value = false;
+          discardTempTask(tempId);
+          showToast('Failed to create task because its new project could not be created.');
+        });
       };
 
       const createProject = () => {
@@ -3334,7 +3447,15 @@
         if (sharedUserIds.length > 0) {
           projectShares.value.push(...sharedUserIds.map((userId) => ({ Project_ID: tempId, User_ID: userId })));
         }
+        if (projectFormReturnsToTask && showAddTaskModal.value) {
+          selectedProject.value = tempProject;
+        }
         closeAddProject();
+
+        const failProjectSync = () => {
+          settleProjectSync(tempId, null);
+          if (selectedProject.value && idsMatch(selectedProject.value.Project_ID, tempId)) selectedProject.value = null;
+        };
 
         google.script.run
           .withSuccessHandler((response) => {
@@ -3345,11 +3466,13 @@
 
             const result = parseRunResponse(response);
             if (!result || !result.success) {
+              failProjectSync();
               showToast(result?.error || 'Failed to create project.');
               return;
             }
 
             if (result.project) {
+              const realProjectId = result.project.Project_ID;
               projects.value.push(result.project);
               if (result.assignment) {
                 assignments.value.push(result.assignment);
@@ -3357,7 +3480,13 @@
               if (Array.isArray(result.shares) && result.shares.length > 0) {
                 projectShares.value.push(...result.shares);
               }
+              if (tasks.value.some((t) => idsMatch(t.Project_ID, tempId))) {
+                tasks.value = tasks.value.map((t) => (idsMatch(t.Project_ID, tempId) ? { ...t, Project_ID: realProjectId } : t));
+              }
+              if (selectedProject.value && idsMatch(selectedProject.value.Project_ID, tempId)) selectedProject.value = result.project;
+              settleProjectSync(tempId, realProjectId);
             } else {
+              failProjectSync();
               fetchData();
             }
           })
@@ -3366,6 +3495,7 @@
             projects.value = projects.value.filter((p) => !idsMatch(p.Project_ID, tempId));
             assignments.value = assignments.value.filter((a) => !idsMatch(a.Assignment_ID, tempId));
             projectShares.value = projectShares.value.filter((s) => !idsMatch(s.Project_ID, tempId));
+            failProjectSync();
             console.error('Failed to add project:', error);
             showToast('Failed to create project. Please try again.');
           })
@@ -4365,7 +4495,7 @@
       };
 
       const saveSession = () => {
-        if (!activeAgenda.value || activeAgenda.value._syncing) return;
+        if (!activeAgenda.value || activeAgenda.value._syncing || agendaHasUnsyncedTasks.value) return;
         savingSession.value = true;
 
         const baseSnapshot = agendaBaseSnapshot ? { ...agendaBaseSnapshot, sharedUserIds: agendaBaseSnapshot.sharedUserIds.slice() } : null;
@@ -5421,6 +5551,11 @@
         getPriorityTitle,
         getProjectDotStyle,
         getAgendaTaskProject,
+        addTaskAgendaSource,
+        taskFormProjectOptions,
+        selectTaskFormProject,
+        openTaskFromAgendaItem,
+        agendaHasUnsyncedTasks,
         getProjectTaskCardStyle,
         getProjectCalendarTaskStyle,
         normalizePriority,
