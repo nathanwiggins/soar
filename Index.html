@@ -2586,10 +2586,19 @@
               <button v-if="(activeSessionIndex <= 0 || activeSessionIndex === -1) && idsMatch(activeAgenda.Creator_ID, currentUserId)" @click="activeAgenda.headers.splice(hIndex, 1)" class="text-red-500 hover:text-red-700"><i class="fa-solid fa-trash"></i></button>
             </div>
 
-            <draggable :list="header.items" item-key="id" handle=".agenda-drag-handle" class="space-y-2 mb-3">
+            <draggable
+              :list="header.items"
+              item-key="id"
+              group="agenda-items"
+              handle=".agenda-drag-handle"
+              :disabled="activeSessionIndex > 0"
+              @start="isDraggingAgendaItem = true"
+              @end="isDraggingAgendaItem = false"
+              class="space-y-2 mb-3"
+              :class="isDraggingAgendaItem && header.items.length === 0 ? ['min-h-[3rem] rounded-lg border-2 border-dashed', isDarkMode ? 'border-gray-600' : 'border-gray-300'] : ''">
               <template #item="{ element: item, index: iIndex }">
                 <div class="flex gap-2 items-start group">
-                  <i class="fa-solid fa-grip-vertical mt-2 agenda-drag-handle cursor-grab" :class="isDarkMode ? 'text-gray-500' : 'text-gray-400'"></i>
+                  <i v-if="activeSessionIndex <= 0" class="fa-solid fa-grip-vertical mt-2 agenda-drag-handle cursor-grab" :class="isDarkMode ? 'text-gray-500' : 'text-gray-400'" title="Drag to reorder or move to another header"></i>
                   
                   <template v-if="item.type === 'text'">
                     <textarea v-model="item.content" rows="1" :disabled="activeSessionIndex > 0" :class="isDarkMode ? 'bg-gray-900 text-gray-200 border-gray-600 disabled:opacity-60' : 'bg-white text-gray-800 border-gray-300 disabled:opacity-60'" class="flex-1 rounded p-2 text-sm border"></textarea>

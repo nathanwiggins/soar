@@ -4451,6 +4451,7 @@
       };
       
       const showAgendaShareDropdown = ref(false);
+      const isDraggingAgendaItem = ref(false);
       const agendaShareQuery = ref('');
       const agendaShareInputRef = ref(null);
 
@@ -5388,6 +5389,7 @@
         addAgendaTaskItem,
         removeAgendaItem,
         showAgendaShareDropdown,
+        isDraggingAgendaItem,
         agendaShareQuery,
         agendaShareInputRef,
         filteredAgendaShareSuggestions,
