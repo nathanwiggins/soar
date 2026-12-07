@@ -374,7 +374,7 @@ Creating an agenda and first session:
    - linked task cards display the task title, status badge, the task's project (a small color dot and project name next to the status badge; hover for the full name if it's cut off), assignee avatars, priority, and due date;
    - click **View** on a linked task (visible on hover) to open **Task Details**.
    - hover a non-empty text item and click the **+** (square-plus) icon to create a task from it (see **Creating a task from an agenda item** below).
-10. Drag agenda items by their grip handle to reorder them within a section, or drop them into a different section (header) to move them there. While you drag, empty sections show a dashed drop zone. Items in past (read-only) sessions can't be dragged. Click **Save Session** to keep the new arrangement.
+10. Drag agenda items by their grip handle to reorder them within a section, or drop them into a different section (header) to move them there. While you drag, empty sections show a dashed drop zone. To rearrange the sections themselves, drag a header by the grip handle to the left of its title; its items move with it. Headers and items in past (read-only) sessions can't be dragged. Click **Save Session** to keep the new arrangement.
 11. Click **Save Session**.
 
 Creating a task from an agenda item:
@@ -392,6 +392,7 @@ Opening and editing together:
 - Several people can have the same agenda open at once. When you click **Save Session**, SOAR compares your edits with anything someone else saved since you opened it and merges the two:
   - Changes to different headers or items, and new headers or items from either person, are all kept.
   - Items moved between headers by one person stay moved.
+  - If only one person rearranged the headers or the items within a header, that new order is kept. If you both rearranged the same list, your order is kept.
   - If you both edited the same text item, both versions are kept, with theirs placed right after yours.
   - If you both changed the same header title, agenda title, description, or session date, your version is kept.
   - If one person deleted an item or header that the other edited, it is kept, so no one's edits are lost. Items left without a header go into a **Recovered items** header.
@@ -537,7 +538,7 @@ Footer buttons:
 - The latest session date and section count appear on agenda cards.
 - Navigate past sessions with **← Older** / **Newer →** controls; past sessions are read-only.
 - Agenda creators can create new sessions (blank or copied from the previous session), delete sessions, delete the agenda, and edit the current session. Only the creator can perform these destructive actions; non-creators see an error toast if they attempt them.
-- Organize session content with headers; add free-text items with **+ Text Item**; embed task references with **+ Link Task**.
+- Organize session content with headers; add free-text items with **+ Text Item**; embed task references with **+ Link Task**. Drag headers and items by their grip handles to rearrange them.
 - Open linked tasks using **View**.
 - Turn any text item into a task (in an existing or brand-new project) with the **+** icon; a linked task card is added below the text.
 - Each time an agenda opens, it loads the latest saved version from the server.

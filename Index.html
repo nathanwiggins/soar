@@ -2608,9 +2608,21 @@
           <div v-if="activeSessionIndex > 0" class="text-xs px-3 py-2 rounded-lg font-medium" :class="isDarkMode ? 'bg-gray-800 text-gray-400' : 'bg-gray-100 text-gray-500'">
             <i class="fa-solid fa-lock mr-1"></i> This is a past session and is read-only.
           </div>
-          <div v-for="(header, hIndex) in activeAgenda.headers" :key="header.id" :class="isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-gray-50 border-gray-200'" class="p-4 rounded-xl border">
+          <draggable
+            v-if="activeAgenda.headers.length > 0"
+            :list="activeAgenda.headers"
+            item-key="id"
+            group="agenda-headers"
+            handle=".agenda-header-drag-handle"
+            :disabled="activeSessionIndex > 0"
+            class="space-y-6">
+          <template #item="{ element: header, index: hIndex }">
+          <div :class="isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-gray-50 border-gray-200'" class="p-4 rounded-xl border">
             <div class="flex justify-between items-center mb-3">
-              <input v-model="header.title" type="text" :disabled="activeSessionIndex > 0" :class="isDarkMode ? 'bg-gray-900 text-gray-200 border-gray-600 disabled:opacity-60' : 'bg-white text-gray-800 border-gray-300 disabled:opacity-60'" class="font-bold border rounded px-2 py-1 w-1/2">
+              <div class="flex items-center gap-2 w-1/2">
+                <i v-if="activeSessionIndex <= 0" class="fa-solid fa-grip-vertical agenda-header-drag-handle cursor-grab active:cursor-grabbing" :class="isDarkMode ? 'text-gray-500' : 'text-gray-400'" title="Drag to reorder headers"></i>
+                <input v-model="header.title" type="text" :disabled="activeSessionIndex > 0" :class="isDarkMode ? 'bg-gray-900 text-gray-200 border-gray-600 disabled:opacity-60' : 'bg-white text-gray-800 border-gray-300 disabled:opacity-60'" class="font-bold border rounded px-2 py-1 flex-1 min-w-0">
+              </div>
               <button v-if="(activeSessionIndex <= 0 || activeSessionIndex === -1) && idsMatch(activeAgenda.Creator_ID, currentUserId)" @click="activeAgenda.headers.splice(hIndex, 1)" class="text-red-500 hover:text-red-700"><i class="fa-solid fa-trash"></i></button>
             </div>
 
@@ -2700,6 +2712,8 @@
               </select>
             </div>
           </div>
+          </template>
+          </draggable>
 
           <button v-if="activeSessionIndex <= 0 || activeSessionIndex === -1" @click="addAgendaHeader" class="w-full py-3 border-2 border-dashed rounded-xl font-medium transition-colors" :class="isDarkMode ? 'border-gray-700 text-gray-500 hover:text-[#DB0000] hover:border-[#C41425]' : 'border-gray-300 text-gray-400 hover:text-[#DB0000] hover:border-[#C41425]'">
             + Add Header
