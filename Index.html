@@ -280,7 +280,14 @@
           @click.prevent="setActiveTab('past-assignments')"
           :class="currentTab === 'past-assignments' ? 'bg-[#DB0000]/10 text-[#DB0000] font-medium' : (isDarkMode ? 'text-gray-300 hover:bg-gray-800' : 'text-gray-600 hover:bg-gray-50')"
           class="flex items-center px-4 py-3 rounded-lg transition-colors">
-          <i class="fa-solid fa-box-archive w-6" v-once></i> <span v-once>Past Assignments</span>
+          <i class="fa-solid fa-circle-check w-6" v-once></i> <span v-once>Completed Tasks</span>
+        </a>
+        <a
+          href="#"
+          @click.prevent="setActiveTab('completed-projects')"
+          :class="currentTab === 'completed-projects' ? 'bg-[#DB0000]/10 text-[#DB0000] font-medium' : (isDarkMode ? 'text-gray-300 hover:bg-gray-800' : 'text-gray-600 hover:bg-gray-50')"
+          class="flex items-center px-4 py-3 rounded-lg transition-colors">
+          <i class="fa-solid fa-flag-checkered w-6" v-once></i> <span v-once>Completed Projects</span>
         </a>
       </nav>
 
@@ -340,7 +347,7 @@
             <i :class="isSidebarVisible ? 'fa-solid fa-angles-left' : 'fa-solid fa-bars'"></i>
           </button>
           <h2 :class="isDarkMode ? 'text-gray-100' : 'text-black'" class="text-xl font-semibold">
-            {{ currentTab === 'supervisor-view' ? 'Supervisor Tools' : (currentTab === 'calendar' ? 'Calendar' : (currentTab === 'past-assignments' ? 'Past Assignments' : (currentTab === 'agendas' ? 'Meeting Agendas' : 'Project Board'))) }}
+            {{ currentTab === 'supervisor-view' ? 'Supervisor Tools' : (currentTab === 'calendar' ? 'Calendar' : (currentTab === 'past-assignments' ? 'Completed Tasks' : (currentTab === 'completed-projects' ? 'Completed Projects' : (currentTab === 'agendas' ? 'Meeting Agendas' : 'Project Board')))) }}
           </h2>
         </div>
         <div class="flex items-center gap-3">
@@ -353,6 +360,17 @@
           </template>
           <template v-if="currentTab === 'project-board'">
             <div class="flex items-center gap-2">
+              <button
+                type="button"
+                @click="toggleShowCompletedTasks"
+                :class="showCompletedTasks
+                  ? (isDarkMode ? 'bg-green-900/40 border-green-700 text-green-300 hover:bg-green-900/60' : 'bg-green-50 border-green-300 text-green-700 hover:bg-green-100')
+                  : (isDarkMode ? 'bg-gray-800 border-gray-600 text-gray-100 hover:bg-gray-700' : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50')"
+                class="px-4 py-2 rounded-lg border text-sm font-medium transition-colors shadow-sm flex items-center gap-2"
+                :title="showCompletedTasks ? 'Hide completed tasks on the board' : 'Show completed tasks on the board'">
+                <i :class="showCompletedTasks ? 'fa-solid fa-circle-check' : 'fa-regular fa-circle-check'" class="text-xs"></i>
+                <span>{{ showCompletedTasks ? 'Hide Completed' : 'Show Completed' }}</span>
+              </button>
               <div class="relative" @click.stop>
                 <button
                   @click="showHideProjectsDropdown = !showHideProjectsDropdown"
@@ -366,9 +384,9 @@
                   v-if="showHideProjectsDropdown"
                   :class="isDarkMode ? 'bg-gray-900 border-gray-700' : 'bg-white border-gray-200'"
                   class="absolute right-0 mt-2 w-72 rounded-xl border shadow-lg z-30 p-2 max-h-72 overflow-y-auto">
-                  <p v-if="visibleProjects.length === 0" :class="isDarkMode ? 'text-gray-400' : 'text-gray-500'" class="text-sm px-3 py-2">No projects to show.</p>
+                  <p v-if="activeVisibleProjects.length === 0" :class="isDarkMode ? 'text-gray-400' : 'text-gray-500'" class="text-sm px-3 py-2">No projects to show.</p>
                   <label
-                    v-for="project in visibleProjects"
+                    v-for="project in activeVisibleProjects"
                     :key="'hide-proj-' + project.Project_ID"
                     :class="isDarkMode ? 'hover:bg-gray-800 text-gray-100' : 'hover:bg-gray-100 text-gray-700'"
                     class="flex items-center gap-3 px-3 py-2 rounded-lg cursor-pointer">
@@ -774,7 +792,7 @@
         :class="isDarkMode ? 'bg-gray-950' : 'bg-gray-50/50'"
         class="flex-1 overflow-auto p-8 transition-colors duration-200">
         <div v-if="pastAssignments.length === 0" :class="isDarkMode ? 'bg-gray-900 border-gray-700 text-gray-300' : 'bg-white border-gray-200 text-gray-600'" class="w-full max-w-xl rounded-xl border p-6 shadow-sm">
-          <p class="font-semibold mb-1">No past assignments yet.</p>
+          <p class="font-semibold mb-1">No completed tasks yet.</p>
           <p class="text-sm">Completed tasks will appear here automatically.</p>
         </div>
 
@@ -806,6 +824,70 @@
                 @click.stop
                 :disabled="permanentlyDeletingTaskIds.includes(task.Task_ID)">
                 {{ permanentlyDeletingTaskIds.includes(task.Task_ID) ? 'Deleting...' : 'Delete Permanently' }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div
+        v-else-if="currentTab === 'completed-projects'"
+        :class="isDarkMode ? 'bg-gray-950' : 'bg-gray-50/50'"
+        class="flex-1 overflow-auto p-8 transition-colors duration-200">
+        <div v-if="completedProjectSummaries.length === 0" :class="isDarkMode ? 'bg-gray-900 border-gray-700 text-gray-300' : 'bg-white border-gray-200 text-gray-600'" class="w-full max-w-xl rounded-xl border p-6 shadow-sm">
+          <p class="font-semibold mb-1">No completed projects yet.</p>
+          <p class="text-sm">When a project is marked complete, it moves here with its tasks so you can look back at it.</p>
+        </div>
+
+        <div v-else class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
+          <div
+            v-for="summary in completedProjectSummaries"
+            :key="'completed-project-' + summary.project.Project_ID"
+            :class="isDarkMode ? 'bg-gray-900 border-gray-700' : 'bg-white border-gray-200'"
+            class="rounded-xl border p-4 shadow-sm space-y-3">
+            <div class="flex items-start justify-between gap-3">
+              <button
+                type="button"
+                :class="isDarkMode ? 'text-gray-100 hover:text-red-300' : 'text-gray-800 hover:text-[#DB0000]'"
+                class="text-left font-semibold text-sm flex items-center gap-2 min-w-0 transition-colors"
+                @click="openProjectInfo(summary.project)">
+                <span class="w-2 h-2 rounded-full flex-shrink-0" :style="getProjectDotStyle(summary.project)"></span>
+                <span class="truncate">{{ summary.project.Project_Title }}</span>
+              </button>
+              <span class="bg-green-100 text-green-700 text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-wider flex-shrink-0">Completed</span>
+            </div>
+
+            <div :class="isDarkMode ? 'text-gray-400' : 'text-gray-500'" class="flex items-center gap-4 text-xs font-medium">
+              <span v-if="summary.project.Due_Date"><i class="fa-regular fa-clock mr-1"></i>Due {{ formatDate(summary.project.Due_Date) }}</span>
+              <span><i class="fa-solid fa-list-check mr-1"></i>{{ summary.completedCount }} of {{ summary.tasks.length }} tasks complete</span>
+            </div>
+
+            <div v-if="summary.tasks.length > 0" class="space-y-1 max-h-64 overflow-y-auto">
+              <button
+                v-for="task in summary.tasks"
+                :key="'completed-project-task-' + task.Task_ID"
+                type="button"
+                :class="isDarkMode ? 'hover:bg-gray-800' : 'hover:bg-gray-50'"
+                class="w-full text-left px-2 py-1.5 rounded-lg flex items-start gap-2 transition-colors"
+                @click="openTaskInfo(task)">
+                <i :class="isCompleteStatus(task.Status) ? 'fa-solid fa-circle-check text-green-600' : 'fa-regular fa-circle text-gray-400'" class="mt-0.5 text-sm"></i>
+                <span class="min-w-0 flex-1">
+                  <span :class="[isDarkMode ? 'text-gray-200' : 'text-gray-700', isCompleteStatus(task.Status) ? 'line-through opacity-80' : '']" class="block text-sm truncate">{{ task.Task_Title }}</span>
+                  <span v-if="isCompleteStatus(task.Status) && task.Completed_At" :class="isDarkMode ? 'text-gray-500' : 'text-gray-400'" class="block text-[11px]">Completed {{ formatDateTime(task.Completed_At) }}</span>
+                  <span v-else-if="!isCompleteStatus(task.Status)" :class="isDarkMode ? 'text-gray-500' : 'text-gray-400'" class="block text-[11px]">{{ normalizeTaskStatusForDisplay(task.Status) }}</span>
+                </span>
+              </button>
+            </div>
+            <p v-else :class="isDarkMode ? 'text-gray-500' : 'text-gray-400'" class="text-sm">No tasks in this project.</p>
+
+            <div v-if="idsMatch(summary.project.Creator_ID, currentUserId)" class="flex justify-end">
+              <button
+                type="button"
+                :class="isDarkMode ? 'border-gray-600 text-gray-200 hover:bg-gray-800' : 'border-gray-300 text-gray-700 hover:bg-gray-50'"
+                class="px-3 py-2 rounded-lg text-xs font-semibold border disabled:opacity-60 transition-colors"
+                :disabled="isSettingProjectCompletion(summary.project.Project_ID)"
+                @click="setProjectCompletion(summary.project.Project_ID, false)">
+                <i class="fa-solid fa-rotate-left mr-1"></i> Reopen Project
               </button>
             </div>
           </div>
@@ -1097,6 +1179,39 @@
               class="w-full py-2 border-2 border-dashed rounded-xl mt-3 transition-colors text-sm font-medium">
               + Add Task
             </button>
+
+            <div
+              v-if="currentTab === 'project-board' && getCompletedTasksForProject(project.Project_ID).length > 0"
+              class="mt-4 space-y-2">
+              <p :class="isDarkMode ? 'text-green-400' : 'text-green-700'" class="px-1 text-[10px] font-bold uppercase tracking-wider flex items-center gap-1">
+                <i class="fa-solid fa-circle-check"></i> Completed ({{ getCompletedTasksForProject(project.Project_ID).length }})
+              </p>
+              <div
+                v-for="task in getCompletedTasksForProject(project.Project_ID)"
+                :key="'completed-board-task-' + task.Task_ID"
+                :class="isDarkMode ? 'bg-green-950/40 border-green-900 hover:bg-green-950/60' : 'bg-green-50 border-green-200 hover:bg-green-100/70'"
+                class="px-3 py-2 rounded-xl border cursor-pointer transition-colors flex items-start gap-2"
+                @click="openTaskInfo(task)"
+                @mouseenter="hoveredTaskId = task.Task_ID"
+                @mouseleave="hoveredTaskId = null">
+                <i class="fa-solid fa-circle-check text-green-600 mt-0.5"></i>
+                <div class="min-w-0 flex-1">
+                  <p :class="isDarkMode ? 'text-gray-300' : 'text-gray-600'" class="text-sm font-medium line-through truncate">{{ task.Task_Title }}</p>
+                  <p v-if="task.Completed_At" :class="isDarkMode ? 'text-green-400' : 'text-green-700'" class="text-[11px] mt-0.5">
+                    Completed {{ formatDateTime(task.Completed_At) }}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  :class="isDarkMode ? 'text-gray-500 hover:text-gray-200' : 'text-gray-400 hover:text-gray-700'"
+                  class="text-xs transition-colors disabled:opacity-50"
+                  :disabled="isUpdatingTaskStatus(task.Task_ID)"
+                  title="Mark as not complete"
+                  @click.stop="updateTaskStatusFromCard(task, taskDefaultStatus)">
+                  <i class="fa-solid fa-rotate-left"></i>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </template>
@@ -1542,7 +1657,6 @@
               class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2">
               <option>Not Started</option>
               <option>In Progress</option>
-              <option>Completed</option>
               <option>Delayed</option>
             </select>
           </div>
@@ -1771,14 +1885,15 @@
             <label :class="isDarkMode ? 'text-gray-200' : 'text-gray-700'" class="block text-sm font-medium mb-2">Status</label>
             <select
               v-model="projectDetailsForm.status"
-              :disabled="!isEditingProject"
+              :disabled="!isEditingProject || isProjectCompleted({ Status: projectDetailsForm.status })"
               :class="isDarkMode ? 'bg-gray-800 border-gray-600 text-gray-100 disabled:bg-gray-800/70 disabled:text-gray-400' : 'bg-white border-gray-300 text-gray-800 disabled:bg-gray-100'"
               class="w-full border rounded-lg px-3 py-2 text-sm">
               <option>Not Started</option>
               <option>In Progress</option>
-              <option>Completed</option>
+              <option v-if="isProjectCompleted({ Status: projectDetailsForm.status })" :value="projectDetailsForm.status">Completed</option>
               <option>Delayed</option>
             </select>
+            <p v-if="isEditingProject && isProjectCompleted({ Status: projectDetailsForm.status })" :class="isDarkMode ? 'text-gray-400' : 'text-gray-500'" class="text-xs mt-1">Use Reopen Project to change the status of a completed project.</p>
           </div>
 
           <div>
@@ -1870,12 +1985,25 @@
         </div>
 
         <div :class="isDarkMode ? 'border-gray-700' : 'border-gray-100'" class="px-6 py-4 border-t flex flex-wrap items-center justify-between gap-3">
-          <button
-            class="px-4 py-2 rounded-lg text-sm font-medium border border-red-300 text-red-600 hover:bg-red-50 disabled:opacity-60"
-            @click="deleteProject"
-            :disabled="deletingProject || savingProject">
-            {{ deletingProject ? 'Deleting...' : 'Delete Project' }}
-          </button>
+          <div class="flex flex-wrap items-center gap-3">
+            <button
+              v-if="idsMatch(projectDetailsForm.creatorId, currentUserId) && !isEditingProject"
+              :class="isProjectCompleted({ Status: projectDetailsForm.status })
+                ? (isDarkMode ? 'border-gray-600 text-gray-200 hover:bg-gray-800' : 'border-gray-300 text-gray-700 hover:bg-gray-50')
+                : 'border-green-300 text-green-700 hover:bg-green-50'"
+              class="px-4 py-2 rounded-lg text-sm font-medium border disabled:opacity-60 transition-colors"
+              @click="setProjectCompletion(projectDetailsForm.projectId, !isProjectCompleted({ Status: projectDetailsForm.status }))"
+              :disabled="deletingProject || savingProject || isSettingProjectCompletion(projectDetailsForm.projectId)">
+              <i :class="isProjectCompleted({ Status: projectDetailsForm.status }) ? 'fa-solid fa-rotate-left' : 'fa-solid fa-flag-checkered'" class="mr-1"></i>
+              {{ isProjectCompleted({ Status: projectDetailsForm.status }) ? 'Reopen Project' : 'Complete Project' }}
+            </button>
+            <button
+              class="px-4 py-2 rounded-lg text-sm font-medium border border-red-300 text-red-600 hover:bg-red-50 disabled:opacity-60"
+              @click="deleteProject"
+              :disabled="deletingProject || savingProject">
+              {{ deletingProject ? 'Deleting...' : 'Delete Project' }}
+            </button>
+          </div>
 
           <div class="flex justify-end gap-3">
             <button
@@ -2308,21 +2436,21 @@
             <button
               class="btn-action-red px-4 py-2 rounded-lg text-sm font-medium disabled:opacity-60 transition-colors"
               @click="completeTask"
-              :disabled="savingTask || deletingTask || completingTask || isTaskDetailsSyncing || isCompleteStatus(taskDetailsForm.status)">
+              :disabled="savingTask || completingTask || isTaskDetailsSyncing || isCompleteStatus(taskDetailsForm.status)">
               {{ completingTask ? 'Syncing...' : (isCompleteStatus(taskDetailsForm.status) ? taskCompleteStatus : 'Complete Task') }}
             </button>
             <button
               v-if="idsMatch(taskDetailsForm.creatorId, currentUserId)"
               class="px-4 py-2 rounded-lg text-sm font-medium border border-red-300 text-red-600 hover:bg-red-50 disabled:opacity-60"
               @click="deleteTask"
-              :disabled="savingTask || deletingTask || completingTask || isTaskDetailsSyncing">
-              {{ deletingTask ? 'Deleting...' : 'Delete Task' }}
+              :disabled="savingTask || completingTask || isTaskDetailsSyncing">
+              Delete Task
             </button>
             <button
               :class="isDarkMode ? 'border-gray-600 text-gray-200 hover:bg-gray-800' : 'border-gray-300 text-gray-700 hover:bg-gray-50'"
               class="px-4 py-2 rounded-lg text-sm font-medium border disabled:opacity-60"
               @click.stop="openDuplicateMenu($event, taskDetailsForm.taskId, taskDetailsForm.projectId)"
-              :disabled="savingTask || deletingTask || completingTask || isTaskDetailsUnsaved">
+              :disabled="savingTask || completingTask || isTaskDetailsUnsaved">
               Duplicate Task
             </button>
             <button
@@ -2353,7 +2481,7 @@
               v-if="isEditingTask"
               class="btn-action-red px-4 py-2 rounded-lg text-sm font-medium disabled:opacity-60 transition-colors"
               @click="saveTaskEdits"
-              :disabled="savingTask || deletingTask || completingTask">
+              :disabled="savingTask || completingTask">
               {{ savingTask ? 'Syncing...' : 'Save Changes' }}
             </button>
           </div>

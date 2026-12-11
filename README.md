@@ -126,12 +126,13 @@ Pop-up windows (modals) such as **Task Details**, **Project Details**, **Comment
 - **Project Board**: The default work board. Shows project columns and task cards.
 - **Supervisor Tools**: Only available to users who have direct reports. Shows selected direct reports' assigned work, with an **Active / Completed** toggle to switch between open tasks and completed (past) assignments.
 - **Calendar**: Month view of project due dates and task due dates, with an optional multi-month scroll view.
-- **Past Assignments**: Completed tasks assigned to the current user.
+- **Completed Tasks**: Completed tasks assigned to the current user.
+- **Completed Projects**: Projects that have been marked complete, with their tasks, so finished work can be reviewed later.
 - **Meeting Agendas**: Agenda cards under **My Agendas** and **Shared With Me**.
 
 #### Top header actions
 
-- On **Project Board**, the header has a **Hide/Show Projects** button (to hide or reveal individual project columns, per user) and a **New Project** red button.
+- On **Project Board**, the header has a **Show Completed / Hide Completed** button (to show or hide completed tasks at the bottom of each column, per user), a **Hide/Show Projects** button (to hide or reveal individual project columns, per user), and a **New Project** red button.
 - On **Meeting Agendas**, the primary red button is **New Agenda**.
 - On **Supervisor Tools**, the header has an **Active / Completed** toggle and a team-member selector whose default text is **Select team members**.
 - On **Calendar**, the header has previous-month and next-month arrow buttons (month view only), a **Today** button, the current month label (month view only), a **Month / Multi-month** toggle, and a **Hide/Show Projects** button (to hide or reveal whole projects on the calendar, per user).
@@ -143,10 +144,10 @@ The **To-Do List** is a personal checklist stored per user in Script Properties.
 
 - **Adding plain text items**: type in the input field at the bottom of the panel and press Enter or the **+** button.
 - **Adding linked items**: open the **Project Details**, **Task Details**, or task's subtask list, then click **Add to To-Do**. Linked items sync their completion state with the original entity — checking one off in either location completes it globally:
-  - Checking off a linked **project** sets its status to **Completed**.
+  - Checking off a linked **project** completes it, the same as **Complete Project**. Only the project creator can do this; for anyone else the check is undone and an error message appears.
   - Checking off a linked **task** sets its status to **Complete**.
   - Checking off a linked **subtask** sets its status to **Complete**.
-  - Unchecking a linked item resets its status to **Not Started** (projects and tasks) or **Incomplete** (subtasks).
+  - Unchecking a linked item reopens a project to **In Progress**, and resets a task to **Not Started** or a subtask to **Incomplete**.
 - **Removing an item**: hover the row and click the trash icon.
 - **Clearing the list**: click the reset icon in the sidebar header, then confirm. This removes all items without changing the originals.
 - Completed items remain in the list with a strikethrough until explicitly removed or the list is reset.
@@ -198,13 +199,15 @@ The **Project Board** displays each visible project as a column. Within each col
 By default, a user sees:
 
 - projects directly assigned to them,
-- projects containing open tasks assigned to them,
+- projects containing open tasks assigned to them (or, while completed tasks are shown, completed tasks assigned to them),
 - projects they created, and
 - **Public Projects** they are shared on (see [Public Projects and Task Claiming](#public-projects-and-task-claiming)).
 
-Completed tasks are not shown on the main **Project Board** after they are complete; they appear in **Past Assignments** for assigned users, and in the **Completed** view of **Supervisor Tools** for their supervisors.
+Projects whose status is `Completed` are not shown on the **Project Board**; they move to the **Completed Projects** tab (see [Completed Projects](#completed-projects)).
 
-Users can further control which projects appear on their board using the **Hide/Show Projects** button in the top header (to the left of **New Project**). Clicking it opens a dropdown listing every visible project with a checkbox. Unchecking a project hides its column from the board; checking it restores it. Hidden projects still appear on the **Calendar**, since calendar visibility is controlled separately by its own **Hide/Show Projects** setting (see [Calendar](#calendar)). This preference is saved per user in `PropertiesService` and does not affect other users' boards.
+Completed tasks stay on the **Project Board** in a green **Completed (n)** section at the bottom of their project column, below **+ Add Task**, sorted by completion time (most recent first). Each completed card shows a check icon, the struck-through task title, and the completion date/time. Click it to open **Task Details**, or click its undo arrow (**Mark as not complete**) to set it back to `Not Started` and return it to the active cards. Completed cards cannot be dragged. Use the **Show Completed / Hide Completed** button in the header to show or hide these sections; the choice is saved per user in `PropertiesService` (`showCompletedTasks`, shown by default). Completed tasks also appear in **Completed Tasks** for assigned users, and in the **Completed** view of **Supervisor Tools** for their supervisors. Completed tasks are kept for 30 days after completion before the daily cleanup removes them (see [Task Details](#task-details-editing-completing-deleting)).
+
+Users can further control which projects appear on their board using the **Hide/Show Projects** button in the top header (to the left of **New Project**). Clicking it opens a dropdown listing every visible project that is not completed with a checkbox. Unchecking a project hides its column from the board; checking it restores it. Hidden projects still appear on the **Calendar**, since calendar visibility is controlled separately by its own **Hide/Show Projects** setting (see [Calendar](#calendar)). This preference is saved per user in `PropertiesService` and does not affect other users' boards.
 
 #### Project columns
 
@@ -215,7 +218,8 @@ Each project column shows:
 - the project due date (when set), color-coded: yellow if due within 7 days, orange if due within 1 day, red if overdue;
 - the number of visible tasks in that project;
 - draggable task cards;
-- a dashed **+ Add Task** button at the bottom.
+- a dashed **+ Add Task** button;
+- a **Completed (n)** section with the project's completed tasks, when completed tasks are shown.
 
 Projects can be reordered by dragging the project header area. Only the project creator can drag their own project column. The new order is saved per-user via `saveUserSortOrder()` and does not affect the order other users see.
 
@@ -238,6 +242,8 @@ A task that was just created, duplicated, or edited shows **Syncing...** next to
 
 Hover a task card and press **Cmd/Ctrl+C** to copy it, then press **Cmd/Ctrl+V** to paste a duplicate. The same shortcut works while **Task Details** is open, copying/pasting the task currently shown in the modal. Both shortcuts are ignored while typing in a text field. Duplicates appear immediately (marked **Syncing...**) along with their assignees and subtasks; if the server rejects the copy, it is removed and an error toast appears. A brand-new task that is still syncing cannot be duplicated until it finishes saving.
 
+Hover a task card (active or completed) and press **Delete** or **Backspace** to delete it. The same shortcut works while **Task Details** is open (but not while editing it). Only the task creator can delete a task; anyone else sees a toast saying so. SOAR always asks for confirmation first. The shortcut is ignored while typing in a text field and while another modal is open. Projects cannot be deleted with the keyboard. See **Delete Task** under [Task Details](#task-details-editing-completing-deleting) for how undo works.
+
 ### Creating a Project
 
 1. Go to **Project Board**.
@@ -246,7 +252,7 @@ Hover a task card and press **Cmd/Ctrl+C** to copy it, then press **Cmd/Ctrl+V**
 4. Complete fields:
    - **Project Title**: required; placeholder **Enter project title**.
    - **Due Date**: optional date picker.
-   - **Status**: `Not Started`, `In Progress`, `Completed`, or `Delayed`.
+   - **Status**: `Not Started`, `In Progress`, or `Delayed`. A project can only be marked `Completed` later with **Complete Project**.
    - **Color Scheme**: `SUU Red (Default)`, `Sunset Orange`, `Amber Gold`, `Emerald Green`, `Ocean Teal`, `Sky Blue`, `Deep Indigo`, `Soft Violet`, `Rose Pink`, or `Pearl White`.
    - **Description**: optional; placeholder **Describe the project**.
    - **Public Project**: optional toggle. When on, a share picker (type a name or email) lets you pick which users the project is shared with. See [Public Projects and Task Claiming](#public-projects-and-task-claiming).
@@ -267,7 +273,7 @@ What SOAR records:
 4. Edit fields:
    - **Project Title**
    - **Date Due**
-   - **Status**
+   - **Status**: `Not Started`, `In Progress`, or `Delayed`. `Completed` isn't offered here; use **Complete Project** and **Reopen Project** instead. For a completed project, the field shows `Completed` and is locked.
    - **Color Scheme**
    - **Created By** (display-only)
    - **Description**
@@ -276,7 +282,9 @@ What SOAR records:
 
 Other buttons:
 
-- **Delete Project**: Deletes the project row, tasks in that project, assignment rows for those deleted tasks, and any `Project_Shares` rows for the project. It does not currently remove the project creator assignment row from `Assignments`.
+- **Complete Project**: Only visible to the project creator, and not while editing. After a confirmation, sets the project status to `Completed` via `setProjectCompletion()`, closes the modal, and moves the project off the **Project Board** to **Completed Projects**. The project's tasks are kept, and tasks in a completed project are never removed by the daily cleanup.
+- **Reopen Project**: Shown in place of **Complete Project** when the project is already completed. Sets the status to `In Progress` and returns the project to the **Project Board**.
+- **Delete Project**: Deletes the project row, tasks in that project, assignment rows for those deleted tasks, and any `Project_Shares` rows for the project. It does not currently remove the project creator assignment row from `Assignments`. When the project is not completed, the confirmation suggests using **Complete Project** instead to keep its tasks.
 - **Cancel**: Cancels edit mode.
 - **Close**: Closes the modal when not editing.
 
@@ -339,8 +347,8 @@ Footer buttons:
 
 - **Complete Task**: sets the task status to `Complete`, records `Completed_By`, and records `Completed_At`.
 - **Complete**: displayed in the same button position when the task is already complete.
-- **Delete Task**: deletes the task and related assignments. Only visible to the task creator.
-- **Duplicate Task**: opens a **Duplicate into** menu listing the current project (labeled **This project**) followed by every other project visible to you, sorted by title. Picking a project creates an independent copy of the task, including its assignees and subtasks, in that project via `duplicateTask(taskId, targetProjectId)`. You do not need to own the target project. When copying into a different project, only assignees you are allowed to assign (yourself and your reporting chain) are kept; if none remain, you become the assignee. Public Projects are labeled **Public** in the menu.
+- **Delete Task**: after a confirmation, deletes the task and related assignments. Only visible to the task creator. The task disappears right away and a toast says **Task deleted — press Cmd/Ctrl+Z to undo.** For 6 seconds, **Cmd/Ctrl+Z** restores it; after that the delete is sent to the server. SOAR also tries to send pending deletes when the page is closed, but a delete made just before closing may not be saved, and the task will come back. If the server rejects the delete, the task is restored and an error toast appears. The **Delete**/**Backspace** keyboard shortcut uses the same flow.
+- **Duplicate Task**: opens a **Duplicate into** menu listing the current project (labeled **This project**) followed by every other project visible to you, sorted by title. Picking a project creates an independent copy of the task, including its assignees and subtasks, in that project via `duplicateTask(taskId, targetProjectId)`. You do not need to own the target project. A copy in the same project keeps the original due date; a copy in a different project starts with no due date so you can set one that fits that project. When copying into a different project, only assignees you are allowed to assign (yourself and your reporting chain) are kept; if none remain, you become the assignee. Public Projects are labeled **Public** in the menu.
 - **Save Changes**: saves edits. Changes, including newly added subtasks, appear immediately and the modal stays open; if the save fails, everything reverts and an error toast appears.
 - **Cancel**: cancels edit mode.
 - **Close**: closes the modal when not editing. You can close it while a save is still syncing.
@@ -349,8 +357,9 @@ While the task is syncing, **Edit Task** reads **Syncing...** and **Edit Task**,
 
 Completed-task behavior:
 
-- Completed tasks assigned to you appear in **Past Assignments**.
-- Completed tasks with due dates in the past can be purged by `purgeCompletedTasksPastDue()`.
+- Completed tasks assigned to you appear in **Completed Tasks**.
+- Completed tasks stay at the bottom of their project column on the **Project Board** (see [Visibility on Project Board](#visibility-on-project-board)).
+- `purgeCompletedTasksPastDue()` removes completed tasks 30 days after their `Completed_At` time (or, for older tasks without `Completed_At`, once their due date has passed). Tasks in a completed project are never removed, so the project's history stays available in **Completed Projects**.
 - Assignees and the task creator can receive task-completion notifications, excluding whoever completed the task.
 
 ### Subtasks
@@ -459,14 +468,25 @@ Calendar entries (both views):
 - Click a project-due entry to open **Project Details**.
 - Click a task entry to open **Task Details**.
 
-### Past Assignments
+### Completed Tasks
 
-The **Past Assignments** tab shows completed tasks assigned to the current user.
+The **Completed Tasks** tab shows completed tasks assigned to the current user.
 
-- If there are none, SOAR displays **No past assignments yet.** and **Completed tasks will appear here automatically.**
+- If there are none, SOAR displays **No completed tasks yet.** and **Completed tasks will appear here automatically.**
 - Each completed task card shows task title, project title, a `Completed` badge, due date, and **Delete Permanently** (task creator only).
 - Click a card to open **Task Details**.
 - Click **Delete Permanently** to delete the completed task and related assignments. Only the task creator sees this button.
+
+### Completed Projects
+
+The **Completed Projects** tab lists projects whose status is `Completed`, sorted by title. A completed project is listed for its creator, for anyone who has a task in it, and for users it is shared with as a **Public Project**.
+
+- If there are none, SOAR displays **No completed projects yet.** and **When a project is marked complete, it moves here with its tasks so you can look back at it.**
+- Each card shows the project color dot and title (click it to open **Project Details**), a `Completed` badge, the project due date, and **X of Y tasks complete**.
+- Below that is the list of the project's tasks: completed tasks show a green check, a struck-through title, and the completion date/time; tasks that were not completed show their status and are listed first. The creator sees every task in the project; other users see the tasks they could see on the board. Click a task to open **Task Details**.
+- The project creator sees a **Reopen Project** button, which sets the status back to `In Progress` and returns the project to the **Project Board**.
+
+To complete a project, open **Project Details** and click **Complete Project** (see [Editing or Deleting a Project](#editing-or-deleting-a-project)).
 
 ### Meeting Agendas
 
@@ -608,11 +628,12 @@ Footer buttons:
 
 ✅ **Create & Track Projects**
 - Required title plus optional description and due date.
-- Status options: `Not Started`, `In Progress`, `Completed`, `Delayed`.
+- Status options: `Not Started`, `In Progress`, `Completed`, `Delayed`. `Completed` is set only with **Complete Project**, not from the New Project or Edit Project forms.
 - Project color schemes: `suu_red` (default), `sunset_orange`, `amber_gold`, `emerald_green`, `ocean_teal`, `sky_blue`, `deep_indigo`, `soft_violet`, `rose_pink`, `pearl_white` — 10 curated options.
 - Auto-populated creation date and creator tracking.
 - Project creator is automatically assigned to the project.
 - Project columns can be reordered on the board.
+- **Complete Project** moves a finished project to **Completed Projects** with its tasks kept; **Reopen Project** brings it back.
 - Optional **Public Project** toggle with a share picker; shared users can claim unassigned tasks, and claiming hides a task from everyone but the claimer and the creator. See [Public Projects and Task Claiming](#public-projects-and-task-claiming).
 
 ✅ **Organize Work with Tasks**
@@ -624,6 +645,8 @@ Footer buttons:
 - Multiple assignees per task; at least one assignee is required by backend validation.
 - Task cards can be dragged between projects.
 - Auto-track completion timestamp and completing user when marked `Complete`.
+- Completed tasks stay visible at the bottom of their project column (toggle with **Show Completed / Hide Completed**).
+- Delete a hovered or open task with **Delete**/**Backspace**, with a few seconds to undo with **Cmd/Ctrl+Z**.
 
 ✅ **Subtasks**
 - Add subtasks while creating a task or later from **Task Details**.
@@ -732,13 +755,17 @@ Footer buttons:
 - Toggle between views with the Month / Multi-month control; preference is saved per browser.
 - Click entries to open details.
 
-✅ **Past Assignments**
+✅ **Completed Tasks**
 - Completed assigned tasks.
 - Permanent deletion for completed tasks.
 
+✅ **Completed Projects**
+- Completed projects with their tasks and completion dates.
+- **Reopen Project** for the project creator.
+
 ✅ **Detail Modals**
 - **Task Details**: full task editing, subtask management, assignee picker, completion, deletion, read-only comment list with an Add Comment shortcut.
-- **Project Details**: project fields, creator display, color scheme, edit/delete actions.
+- **Project Details**: project fields, creator display, color scheme, edit, complete/reopen, and delete actions.
 - **Add Task**: task creation form.
 - **New Project**: project creation form.
 - **Comments**: task comment form and active comment list.
@@ -945,7 +972,7 @@ Generated by Apps Script with synchronized locking to prevent race conditions.
 | `Project_ID` | String, auto-increment | Format: `P-00000000` | No |
 | `Project_Title` | String | Display title | No |
 | `Description` | String | Goals and scope | Yes |
-| `Status` | String | `Not Started`, `In Progress`, `Completed`, `Delayed` | No |
+| `Status` | String | `Not Started`, `In Progress`, `Completed`, `Delayed` (`Completed` is set only by `setProjectCompletion`) | No |
 | `Created_Date` | DateTime | Auto-populated at creation | No |
 | `Due_Date` | Date | Planned completion date | Yes |
 | `Creator_ID` | String, User_ID reference | Project creator | No |
@@ -1105,7 +1132,7 @@ The manifest file defines permissions, runtime, and deployment settings:
 
 Some background jobs are only useful when run on a schedule, and `clasp push` cannot install triggers. Rather than installing one trigger per job, each cadence is bundled into a single entry-point function in `Triggers.js`. After deploying, open the Apps Script editor's **Triggers** page (clock icon) and add one time-driven trigger for each of these functions:
 
-- `runDailyTriggers` — daily. Runs, in order: `processRecurringTasks` (advances recurring tasks whose due date has arrived), `syncDailyGitHubStatus` (syncs pending support tickets with GitHub Issues; requires `GITHUB_PAT`), `sendDueDateReminderNotifications` (sends **Due-date reminders**; dedupes by day, so running it more than once daily has no effect), and `purgeCompletedTasksPastDue` (deletes completed tasks and their assignments whose due dates have passed). Each job is wrapped individually, so one job failing does not stop the others from running.
+- `runDailyTriggers` — daily. Runs, in order: `processRecurringTasks` (advances recurring tasks whose due date has arrived), `syncDailyGitHubStatus` (syncs pending support tickets with GitHub Issues; requires `GITHUB_PAT`), `sendDueDateReminderNotifications` (sends **Due-date reminders**; dedupes by day, so running it more than once daily has no effect), and `purgeCompletedTasksPastDue` (deletes completed tasks and their assignments 30 days after completion, skipping tasks in completed projects). Each job is wrapped individually, so one job failing does not stop the others from running.
 - `runWeeklyTriggers` — weekly. Runs `sendWeeklyDigestNotifications`, which sends the **Weekly digest** notification summarizing each user's open tasks.
 - `runMonthlyTriggers` — monthly. Reserved for future monthly jobs; currently a no-op.
 
@@ -1209,7 +1236,7 @@ Creates a new project and assigns it to the creator.
 **Parameters**:
 - `projectInput.projectTitle` (string): required project title.
 - `projectInput.description` (string, optional): project description.
-- `projectInput.status` (string): `Not Started`, `In Progress`, `Completed`, or `Delayed`.
+- `projectInput.status` (string): `Not Started`, `In Progress`, or `Delayed`. `Completed` is saved as `Not Started`; use `setProjectCompletion()` to complete a project.
 - `projectInput.dueDate` (string, optional): `YYYY-MM-DD`.
 - `projectInput.colorScheme` (string, optional): one of the 10 color scheme keys — `suu_red`, `sunset_orange`, `amber_gold`, `emerald_green`, `ocean_teal`, `sky_blue`, `deep_indigo`, `soft_violet`, `rose_pink`, `pearl_white`; defaults to `suu_red`.
 - `projectInput.isPublic` (boolean, optional): marks the project as a Public Project.
@@ -1224,7 +1251,7 @@ Updates project metadata.
 - `projectId` (string): Project_ID to update.
 - `projectInput.projectTitle`, `description`, `status`, `dueDate`, `colorScheme`, `isPublic`, `sharedUserIds`.
 
-**Net Effect**: Replaces the project's `Project_Shares` rows with `sharedUserIds` when `isPublic` is true, or clears them when false. Returns `{success: false, error: '...'}` without writing anything if `isPublic` is being turned off while the project still has unclaimed tasks (see `getUnclaimedTaskIdsForProject`).
+**Net Effect**: Replaces the project's `Project_Shares` rows with `sharedUserIds` when `isPublic` is true, or clears them when false. `status` can't complete or reopen a project: a completed project keeps its `Completed` status, and a request to set `Completed` on an open project keeps its current status. Use `setProjectCompletion()` for both. Returns `{success: false, error: '...'}` without writing anything if `isPublic` is being turned off while the project still has unclaimed tasks (see `getUnclaimedTaskIdsForProject`).
 
 **Returns**: `{success: true, project: {...}, shares: [...]}`
 
@@ -1232,6 +1259,11 @@ Updates project metadata.
 Deletes the project row, tasks in that project, assignment rows for those deleted tasks, and any `Project_Shares` rows for the project. It does not currently remove the project creator assignment row from `Assignments`. Only the project creator may call this; others receive an error.
 
 **Returns**: `{success: true, projectId: "P-00000001"}`
+
+#### `setProjectCompletion(projectId, completed)`
+Sets the project's `Status` to `Completed` (when `completed` is `true`) or `In Progress` (when `false`). Only the project creator may call this; others receive an error.
+
+**Returns**: `{success: true, project: {...}}`
 
 #### `reorderProjects(orderedProjectIds)`
 Persists project display order by rewriting project rows in the supplied order. Deprecated in favor of per-user ordering via `saveUserSortOrder()`.
@@ -1262,7 +1294,7 @@ Creates an independent copy of a task, including its assignees and subtasks, in 
 - `taskId` (string): Task_ID to duplicate.
 - `targetProjectId` (string, optional): Project_ID to place the copy in. Defaults to the source task's project. Must be an existing project.
 
-**Net Effect**: Copies `Task_Title`, `Description`, `Priority`, `Due_Date`, assignees, and subtask titles into a new task with a new `Task_ID` in the target project. If the target is a Public Project, the copy is created unclaimed (zero assignees). If the target is a different private project, source assignees outside the current user's assignable set (themselves and their reporting chain, per `getAssignableUserIdsForUser`) are dropped. If the target is a private project and no assignees remain, the current user becomes the copy's sole assignee. Resets `Status` to `Not Started` and subtasks to `Incomplete`, clears completion fields, and sets `Creator_ID` to the current user. Comments are not copied. Sends task-assignment notifications to the copied assignees, same as `createTask`.
+**Net Effect**: Copies `Task_Title`, `Description`, `Priority`, assignees, and subtask titles into a new task with a new `Task_ID` in the target project. `Due_Date` is copied only when the target is the source task's own project; a copy placed in a different project starts with no due date. If the target is a Public Project, the copy is created unclaimed (zero assignees). If the target is a different private project, source assignees outside the current user's assignable set (themselves and their reporting chain, per `getAssignableUserIdsForUser`) are dropped. If the target is a private project and no assignees remain, the current user becomes the copy's sole assignee. Resets `Status` to `Not Started` and subtasks to `Incomplete`, clears completion fields, and sets `Creator_ID` to the current user. Comments are not copied. Sends task-assignment notifications to the copied assignees, same as `createTask`.
 
 **Returns**: `{success: true, task: {...}, assignments: [...], subtasks: [...]}`
 
@@ -1300,8 +1332,8 @@ Marks a task as completed and records completion timestamp and completing user.
 #### `deleteTask(taskId)`
 Deletes a task and related assignment rows. Only the task creator may call this; others receive an error.
 
-#### `deleteTask(taskId)` from **Past Assignments**
-The **Delete Permanently** button in **Past Assignments** calls the same backend `deleteTask(taskId)` function after a stronger confirmation message. The creator-only restriction applies here as well.
+#### `deleteTask(taskId)` from **Completed Tasks**
+The **Delete Permanently** button in **Completed Tasks** calls the same backend `deleteTask(taskId)` function after a stronger confirmation message. The creator-only restriction applies here as well.
 
 #### `moveTaskToProject(taskId, newProjectId)`
 Moves a task to another project by updating its `Project_ID`. Enforces that the calling user is the creator of both the source and target project. Returns an error if the permission check fails. Moving an unclaimed task (zero assignees) out of a Public Project automatically assigns the moving creator to it, so it never lands in the destination project with no assignee.
@@ -1318,7 +1350,7 @@ Persists a user's personal display order for `'projects'` or `'tasks'` to `Prope
 Legacy function that moves a task to another project and reorders the destination project's sheet rows. Superseded by `moveTaskToProject()` + `saveUserSortOrder()`.
 
 #### `purgeCompletedTasksPastDue()`
-Deletes completed tasks whose due dates have passed, plus their assignment rows. Has no internal caller; intended to run via the daily `runDailyTriggers()` entry point — see [Time-Driven Triggers](#time-driven-triggers).
+Deletes completed tasks, plus their assignment rows, once they have been complete for 30 days (`COMPLETED_TASK_RETENTION_DAYS`), based on `Completed_At`. Completed tasks with no valid `Completed_At` fall back to the old rule and are deleted once their due date has passed. Tasks whose project has status `Completed` are never deleted. Has no internal caller; intended to run via the daily `runDailyTriggers()` entry point — see [Time-Driven Triggers](#time-driven-triggers).
 
 ### Subtask Functions
 
@@ -1423,7 +1455,7 @@ Deletes a single agenda session. Only the creator of the parent agenda may call 
 ### Settings Functions
 
 #### `persistCurrentUserSettings(settingsInput)`
-Persists current user's font scale and notification settings.
+Persists current user's font scale and notification settings, the board and calendar hidden-project lists (`hiddenProjectIds`, `calendarHiddenProjectIds`), and whether completed tasks are shown on the board (`showCompletedTasks`, default `true`). Keys left out of `settingsInput` keep their saved values.
 
 #### `getUserSettingsByEmail(email)`
 Loads stored settings or defaults.
@@ -1448,7 +1480,7 @@ Appends an item linked to a project, task, or subtask. Uses the client-supplied 
 **Returns**: `{success: true, items: [...], alreadyLinked?: true}`
 
 #### `toggleTodoItemComplete(itemId, completed)`
-Sets an item's `completed` flag. For a linked item whose entity still exists, also updates the entity's status (`Complete`/`Not Started` for tasks via `updateTaskStatus`, `Completed`/`Not Started` for projects, `Complete`/`Incomplete` for subtasks). If that status update fails, the To-Do item is left unchanged and the error is returned.
+Sets an item's `completed` flag. For a linked item whose entity still exists, also updates the entity's status (`Complete`/`Not Started` for tasks via `updateTaskStatus`, `setProjectCompletion` for projects, which only the project creator may do, `Complete`/`Incomplete` for subtasks). If that status update fails, the To-Do item is left unchanged and the error is returned.
 
 **Returns**: `{success: true, items: [...], task: {...} | null}`, where `task` is the updated task row for linked task items.
 
@@ -1676,7 +1708,7 @@ where `/tmp/combined-soar-js.js` is a temporary file built from the `.js` files 
 **Possible Causes**:
 1. You are seeing only assigned work by default.
 2. The project is not assigned to you and contains no open tasks assigned to you.
-3. The task is complete and moved to **Past Assignments**.
+3. The task is complete and moved to **Completed Tasks**.
 4. Sheet columns are wrong or missing.
 5. Cache is stale.
 

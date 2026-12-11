@@ -122,7 +122,7 @@ function toggleTodoItemComplete(itemId, completed) {
     if (item.type === 'task') {
       linkedResult = JSON.parse(updateTaskStatus(item.linkedId, completed ? 'Complete' : 'Not Started'));
     } else if (item.type === 'project') {
-      linkedResult = updateProjectStatusForTodo(item.linkedId, completed ? 'Completed' : 'Not Started');
+      linkedResult = JSON.parse(setProjectCompletion(item.linkedId, Boolean(completed)));
     } else if (item.type === 'subtask') {
       linkedResult = JSON.parse(updateSubtaskStatus(item.linkedId, Boolean(completed)));
     }
@@ -146,29 +146,6 @@ function linkedTodoTargetExists(type, linkedId) {
   const normalizedLinkedId = linkedId ? linkedId.toString().trim() : '';
   if (!config || !normalizedLinkedId) return false;
   return getTableData(config.sheetName).some((row) => (row[config.idField] || '').toString().trim() === normalizedLinkedId);
-}
-
-function updateProjectStatusForTodo(projectId, status) {
-  const normalizedId = projectId ? projectId.toString().trim() : '';
-  if (!normalizedId) return { success: false, error: 'Project ID is required.' };
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Projects');
-  if (!sheet) return { success: false, error: 'Projects sheet was not found.' };
-  try {
-    const data = sheet.getDataRange().getValues();
-    const headers = data[0] || [];
-    const idCol = headers.indexOf('Project_ID');
-    const statusCol = headers.indexOf('Status');
-    if (idCol === -1 || statusCol === -1) return { success: false, error: 'Projects sheet is missing Project_ID or Status column.' };
-    const rowIndex = data.findIndex((row, i) => i > 0 && (row[idCol] || '').toString().trim() === normalizedId);
-    if (rowIndex < 0) return { success: false, error: 'Project not found.' };
-    const updatedRow = data[rowIndex].slice();
-    updatedRow[statusCol] = status;
-    updateRowValues(sheet, rowIndex + 1, updatedRow);
-    invalidateTableCache('Projects');
-    return { success: true };
-  } catch (e) {
-    return { success: false, error: e && e.message ? e.message : 'Failed to update project status.' };
-  }
 }
 
 function removeTodoItem(itemId) {

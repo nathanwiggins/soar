@@ -29,14 +29,14 @@ function getUserSettingsPropertyKey(email) {
 function getUserSettingsByEmail(email, scriptPropertiesCache) {
   const propertyKey = getUserSettingsPropertyKey(email);
   if (!propertyKey) {
-    return { notifications: getDefaultNotificationSettings(), hiddenProjectIds: [], calendarHiddenProjectIds: [] };
+    return { notifications: getDefaultNotificationSettings(), hiddenProjectIds: [], calendarHiddenProjectIds: [], showCompletedTasks: true };
   }
 
   const rawSettings = scriptPropertiesCache
     ? scriptPropertiesCache[propertyKey]
     : PropertiesService.getScriptProperties().getProperty(propertyKey);
   if (!rawSettings) {
-    return { notifications: getDefaultNotificationSettings(), hiddenProjectIds: [], calendarHiddenProjectIds: [] };
+    return { notifications: getDefaultNotificationSettings(), hiddenProjectIds: [], calendarHiddenProjectIds: [], showCompletedTasks: true };
   }
 
   try {
@@ -50,11 +50,12 @@ function getUserSettingsByEmail(email, scriptPropertiesCache) {
     return {
       notifications: normalizeNotificationSettings(parsedSettings && parsedSettings.notifications),
       hiddenProjectIds,
-      calendarHiddenProjectIds
+      calendarHiddenProjectIds,
+      showCompletedTasks: !(parsedSettings && parsedSettings.showCompletedTasks === false)
     };
   } catch (error) {
     Logger.log(`Failed to parse settings for ${normalizeEmail(email)}: ${error && error.message ? error.message : error}`);
-    return { notifications: getDefaultNotificationSettings(), hiddenProjectIds: [], calendarHiddenProjectIds: [] };
+    return { notifications: getDefaultNotificationSettings(), hiddenProjectIds: [], calendarHiddenProjectIds: [], showCompletedTasks: true };
   }
 }
 function isNotificationEnabledForEmail(email, notificationKey, scriptPropertiesCache) {
@@ -118,7 +119,10 @@ function persistCurrentUserSettings(settingsInput) {
         : existingSettings.notifications
     ),
     hiddenProjectIds,
-    calendarHiddenProjectIds
+    calendarHiddenProjectIds,
+    showCompletedTasks: typeof requestedSettings.showCompletedTasks === 'boolean'
+      ? requestedSettings.showCompletedTasks
+      : existingSettings.showCompletedTasks !== false
   };
 
   PropertiesService

@@ -71,6 +71,7 @@ function deleteTaskAndAssignments(taskId) {
 
   return normalizedTaskId;
 }
+const COMPLETED_TASK_RETENTION_DAYS = 30;
 function purgeCompletedTasksPastDue() {
   const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
   const tasksSheet = spreadsheet.getSheetByName('Tasks');
@@ -85,14 +86,31 @@ function purgeCompletedTasksPastDue() {
   const taskIdColumnIndex = headers.indexOf('Task_ID');
   const statusColumnIndex = headers.indexOf('Status');
   const dueDateColumnIndex = headers.indexOf('Due_Date');
+  const projectIdColumnIndex = headers.indexOf('Project_ID');
+  const completedAtColumnIndex = headers.indexOf('Completed_At');
   if (taskIdColumnIndex === -1 || statusColumnIndex === -1 || dueDateColumnIndex === -1) return [];
+
+  const completedProjectIds = new Set(
+    getTableData('Projects')
+      .filter((project) => isTaskCompleteStatus(project.Status))
+      .map((project) => (project.Project_ID || '').toString().trim())
+  );
+  const retentionCutoff = Date.now() - COMPLETED_TASK_RETENTION_DAYS * 24 * 60 * 60 * 1000;
 
   const deletedTaskIds = [];
   const taskRowsToDelete = [];
   for (let i = taskData.length - 1; i >= 1; i--) {
     const status = (taskData[i][statusColumnIndex] || '').toString().trim();
-    const dueDateValue = taskData[i][dueDateColumnIndex];
-    if (isTaskCompleteStatus(status) && hasDueDatePassed(dueDateValue)) {
+    if (!isTaskCompleteStatus(status)) continue;
+    const projectId = projectIdColumnIndex === -1 ? '' : (taskData[i][projectIdColumnIndex] || '').toString().trim();
+    if (projectId && completedProjectIds.has(projectId)) continue;
+    const completedAtValue = completedAtColumnIndex === -1 ? '' : taskData[i][completedAtColumnIndex];
+    const completedAt = completedAtValue ? new Date(completedAtValue) : null;
+    const hasCompletedAt = completedAt && !Number.isNaN(completedAt.getTime());
+    const isExpired = hasCompletedAt
+      ? completedAt.getTime() < retentionCutoff
+      : hasDueDatePassed(taskData[i][dueDateColumnIndex]);
+    if (isExpired) {
       deletedTaskIds.push(taskData[i][taskIdColumnIndex]);
       taskRowsToDelete.push(i + 1);
     }
@@ -513,7 +531,7 @@ function duplicateTask(taskId, targetProjectId) {
     if (headerIndex.Task_ID !== undefined) newRow[headerIndex.Task_ID] = newTaskId;
     if (headerIndex.Project_ID !== undefined) newRow[headerIndex.Project_ID] = destinationProjectId;
     if (headerIndex.Task_Title !== undefined) newRow[headerIndex.Task_Title] = sourceTask.Task_Title;
-    if (headerIndex.Due_Date !== undefined) newRow[headerIndex.Due_Date] = parseDateInput(sourceTask.Due_Date) || '';
+    if (headerIndex.Due_Date !== undefined) newRow[headerIndex.Due_Date] = isCrossProject ? '' : (parseDateInput(sourceTask.Due_Date) || '');
     if (headerIndex.Status !== undefined) newRow[headerIndex.Status] = TASK_DEFAULT_STATUS;
     if (headerIndex.Created_Date !== undefined) newRow[headerIndex.Created_Date] = now;
     if (headerIndex.Description !== undefined) newRow[headerIndex.Description] = sourceTask.Description || '';
