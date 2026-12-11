@@ -32,11 +32,12 @@ Pop-up windows (modals) such as **Task Details**, **Project Details**, **Comment
 - **Supervisor Tools**: Only available to users who have direct reports. Shows selected direct reports' assigned work, with an **Active / Completed** toggle to switch between open tasks and completed (past) assignments.
 - **Calendar**: Month view of project due dates and task due dates, with an optional multi-month scroll view.
 - **Past Assignments**: Completed tasks assigned to the current user.
+- **Completed Projects**: Projects that have been marked complete, with their tasks, so you can look back at finished work.
 - **Meeting Agendas**: Agenda cards under **My Agendas** and **Shared With Me**.
 
 #### Top header actions
 
-- On **Project Board**, the header has a **Hide/Show Projects** button (to hide or reveal individual project columns per user) and a **New Project** red button.
+- On **Project Board**, the header has a **Show Completed / Hide Completed** button (to show or hide completed tasks at the bottom of each column, per user), a **Hide/Show Projects** button (to hide or reveal individual project columns per user), and a **New Project** red button.
 - On **Meeting Agendas**, the primary red button is **New Agenda**.
 - On **Supervisor Tools**, the header has an **Active / Completed** toggle and a team-member selector whose default text is **Select team members**.
 - On **Calendar**, the header has previous-month and next-month arrow buttons (month view only), a **Today** button, the current month label (month view only), a **Month / Multi-month** toggle, and a **Hide/Show Projects** button (to hide or reveal whole projects on the calendar, per user).
@@ -70,13 +71,15 @@ The **Project Board** displays each visible project as a column. Within each col
 By default, a user sees:
 
 - projects directly assigned to them,
-- projects containing open tasks assigned to them,
+- projects containing open tasks assigned to them (or, while completed tasks are shown, completed tasks assigned to them),
 - projects they created, and
 - **Public Projects** they are shared on (see [Public Projects and Task Claiming](#public-projects-and-task-claiming)).
 
-Completed tasks are not shown on the main **Project Board** after they are complete; they appear in **Past Assignments** for assigned users, and in the **Completed** view of **Supervisor Tools** for their supervisors.
+Projects that have been marked complete are not shown on the **Project Board**; they move to the **Completed Projects** tab (see [Completed Projects](#completed-projects)).
 
-Users can control which projects appear on their board using the **Hide/Show Projects** button in the top header (to the left of **New Project**). Clicking it opens a dropdown listing every visible project with a checkbox. Unchecking a project hides its column from your board; checking it makes it visible again. Hidden projects still appear on the **Calendar**, since calendar visibility is controlled separately by its own **Hide/Show Projects** setting (see [Calendar](#calendar)). This setting is saved privately per user and does not affect anyone else's board.
+Completed tasks stay on the **Project Board** so you can see what you've accomplished. They appear in a green **Completed (n)** section at the bottom of their project column, below **+ Add Task**, with the most recently completed first. Each one shows a check icon, the struck-through task title, and when it was completed. Click it to open **Task Details**, or click its undo arrow (**Mark as not complete**) to set it back to `Not Started` and move it back up with the active tasks. Completed tasks can't be dragged. Use the **Show Completed / Hide Completed** button in the header to show or hide them; your choice is saved privately and completed tasks are shown by default. Completed tasks also appear in **Past Assignments** for assigned users, and in the **Completed** view of **Supervisor Tools** for their supervisors. Completed tasks are kept for 30 days after they're completed.
+
+Users can control which projects appear on their board using the **Hide/Show Projects** button in the top header (to the left of **New Project**). Clicking it opens a dropdown listing every visible project that isn't completed, with a checkbox. Unchecking a project hides its column from your board; checking it makes it visible again. Hidden projects still appear on the **Calendar**, since calendar visibility is controlled separately by its own **Hide/Show Projects** setting (see [Calendar](#calendar)). This setting is saved privately per user and does not affect anyone else's board.
 
 #### Project columns
 
@@ -87,7 +90,8 @@ Each project column shows:
 - the project due date (when set), color-coded: yellow if due within 7 days, orange if due within 1 day, red if overdue;
 - the number of visible tasks in that project;
 - draggable task cards;
-- a dashed **+ Add Task** button at the bottom.
+- a dashed **+ Add Task** button;
+- a **Completed (n)** section with the project's completed tasks, when completed tasks are shown.
 
 Projects can be reordered by dragging the project header area. Only the project creator can reorder their own project column. The new order is saved privately per user and does not affect anyone else's view.
 
@@ -109,6 +113,8 @@ Task cards can be dragged between project columns. Only the task creator can dra
 Changes in SOAR show up instantly and save in the background. A task that was just created, duplicated, or edited shows **Syncing...** next to its title until it finishes saving, usually within a second or two. You can still click it to open **Task Details**. If a save fails, SOAR undoes the change and shows an error message in the corner of the screen.
 
 Hover a task card and press **Cmd/Ctrl+C** to copy it, then press **Cmd/Ctrl+V** to paste a duplicate. The same shortcut works while **Task Details** is open, copying/pasting the task currently shown in the modal. Both shortcuts are ignored while typing in a text field. The duplicate appears immediately with its assignees and subtasks; if it can't be saved, it disappears and an error message appears. A brand-new task that is still syncing can't be duplicated until it finishes saving.
+
+Hover a task card (active or completed) and press **Delete** or **Backspace** to delete it. The same shortcut works while **Task Details** is open, but not while you're editing the task. Only the task creator can delete a task; anyone else sees a message saying so. SOAR always asks you to confirm first. The shortcut is ignored while typing in a text field and while another window is open. Projects can't be deleted with the keyboard. After deleting, you have a few seconds to press **Cmd/Ctrl+Z** to bring the task back.
 
 ### Creating a Project
 
@@ -148,7 +154,9 @@ What SOAR records:
 
 Other buttons:
 
-- **Delete Project**: Deletes the project row, tasks in that project, assignment rows for those deleted tasks, and any `Project_Shares` rows for the project. Only the project creator can delete a project; non-creators see an error toast if they attempt it.
+- **Complete Project**: Only visible to the project creator, and not while editing. After you confirm, it marks the project `Completed`, closes the window, and moves the project off the **Project Board** to **Completed Projects**. All of the project's tasks are kept so you can look back at them, and they are never removed by the automatic cleanup.
+- **Reopen Project**: Shown instead of **Complete Project** when the project is already completed. Sets the status back to `In Progress` and returns the project to the **Project Board**.
+- **Delete Project**: Deletes the project row, tasks in that project, assignment rows for those deleted tasks, and any `Project_Shares` rows for the project. Only the project creator can delete a project; non-creators see an error toast if they attempt it. If the project isn't completed, the confirmation suggests using **Complete Project** instead so its tasks are kept.
 - **Cancel**: Cancels edit mode.
 - **Close**: Closes the modal when not editing.
 
@@ -211,8 +219,8 @@ Footer buttons:
 
 - **Complete Task**: sets the task status to `Complete`, records `Completed_By`, and records `Completed_At`.
 - **Complete**: displayed in the same button position when the task is already complete.
-- **Delete Task**: deletes the task and related assignments. Only the task creator can delete a task; non-creators see an error toast if they attempt it.
-- **Duplicate Task**: opens a **Duplicate into** menu. The current project is listed first (labeled **This project**), followed by every other project you can see, sorted by title. Pick a project to create an independent copy of the task, including its assignees and subtasks, in that project. You don't need to own the project to duplicate a task into it. When the target is a **Public Project** (labeled **Public**), the copy starts unclaimed. When the target is a different private project, the copy keeps only the assignees you're allowed to assign (yourself and your reporting chain); anyone else is left off. If no assignees remain, or the original task had none, you become the copy's assignee.
+- **Delete Task**: after you confirm, deletes the task and related assignments. Only the task creator can delete a task; non-creators see an error toast if they attempt it. The task disappears right away and a message says **Task deleted — press Cmd/Ctrl+Z to undo.** You have 6 seconds to press **Cmd/Ctrl+Z** to restore it. If the delete can't be saved, the task comes back and an error message appears. You can also delete a task with the **Delete** or **Backspace** key (see [Task cards](#task-cards)).
+- **Duplicate Task**: opens a **Duplicate into** menu. The current project is listed first (labeled **This project**), followed by every other project you can see, sorted by title. Pick a project to create an independent copy of the task, including its assignees and subtasks, in that project. You don't need to own the project to duplicate a task into it. A copy in the same project keeps the original due date; a copy in a different project starts with no due date, so you can set one that fits that project. When the target is a **Public Project** (labeled **Public**), the copy starts unclaimed. When the target is a different private project, the copy keeps only the assignees you're allowed to assign (yourself and your reporting chain); anyone else is left off. If no assignees remain, or the original task had none, you become the copy's assignee.
 - **Claim Task**: shown only for an unclaimed task in a **Public Project** when you are shared on the project (or are its creator); makes you the task's sole assignee.
 - **Unclaim Task**: shown only when you are the current assignee of a claimed task in a **Public Project** (or are the project creator); removes the assignee and returns the task to the shared pool.
 - **Save Changes**: saves edits. Your changes, including new subtasks, appear immediately; if the save fails, they revert and an error message appears.
@@ -224,7 +232,8 @@ While a task is syncing, the **Edit Task** button reads **Syncing...**, and **Ed
 Completed-task behavior:
 
 - Completed tasks assigned to you appear in **Past Assignments**.
-- Completed tasks with due dates in the past can be purged by `purgeCompletedTasksPastDue()`; this depends on the daily time-driven trigger for `runDailyTriggers()` being configured in the Apps Script project, so ask your SOAR administrator if old completed tasks aren't being cleared.
+- Completed tasks stay at the bottom of their project column on the **Project Board** (see [Visibility on Project Board](#visibility-on-project-board)).
+- Completed tasks are removed by `purgeCompletedTasksPastDue()` 30 days after they were completed (older tasks with no completion time are removed once their due date has passed). Tasks in a completed project are never removed. This depends on the daily time-driven trigger for `runDailyTriggers()` being configured in the Apps Script project, so ask your SOAR administrator if old completed tasks aren't being cleared.
 - Assignees and the task creator can receive task-completion notifications, excluding whoever completed the task.
 
 ### Subtasks
@@ -341,6 +350,17 @@ The **Past Assignments** tab shows completed tasks assigned to the current user.
 - Each completed task card shows task title, project title, a `Completed` badge, due date, and **Delete Permanently** (task creator only).
 - Click a card to open **Task Details**.
 - Click **Delete Permanently** to delete the completed task and related assignments. Only the task creator sees this button.
+
+### Completed Projects
+
+The **Completed Projects** tab lists projects that have been marked complete, sorted by title. You'll see a completed project if you created it, if you had a task in it, or if it's a **Public Project** shared with you.
+
+- If there are none, SOAR displays **No completed projects yet.** and **When a project is marked complete, it moves here with its tasks so you can look back at it.**
+- Each card shows the project color dot and title (click it to open **Project Details**), a `Completed` badge, the project due date, and **X of Y tasks complete**.
+- Below that is the list of the project's tasks. Completed tasks show a green check, a struck-through title, and when they were completed; tasks that weren't completed show their status and are listed first. The project creator sees every task; other people see the tasks they could see on the board. Click a task to open **Task Details**.
+- The project creator sees a **Reopen Project** button, which puts the project back on the **Project Board** with status `In Progress`.
+
+To complete a project, open **Project Details** and click **Complete Project**.
 
 ### Meeting Agendas
 
@@ -487,6 +507,7 @@ Footer buttons:
 - Auto-populated creation date and creator tracking.
 - Project creator is automatically assigned to the project.
 - Project columns can be reordered on the board.
+- **Complete Project** moves a finished project to **Completed Projects** with its tasks kept; **Reopen Project** brings it back.
 - Optional **Public Project** toggle with a share picker; shared users can claim unassigned tasks, and claiming hides a task from everyone but the claimer and the creator.
 
 ✅ **Organize Work with Tasks**
@@ -498,6 +519,8 @@ Footer buttons:
 - Multiple assignees per task; at least one assignee is required by backend validation.
 - Task cards can be dragged between projects.
 - Auto-track completion timestamp and completing user when marked `Complete`.
+- Completed tasks stay visible at the bottom of their project column (toggle with **Show Completed / Hide Completed**).
+- Delete a hovered or open task with **Delete**/**Backspace**, with a few seconds to undo with **Cmd/Ctrl+Z**.
 
 ✅ **Subtasks**
 - Add subtasks while creating a task or later from **Task Details**.
@@ -618,9 +641,13 @@ Footer buttons:
 - Completed assigned tasks.
 - Permanent deletion for completed tasks.
 
+✅ **Completed Projects**
+- Completed projects with their tasks and completion dates.
+- **Reopen Project** for the project creator.
+
 ✅ **Detail Modals**
 - **Task Details**: full task editing, subtask management, assignee picker, completion, deletion, read-only comment list with an Add Comment shortcut.
-- **Project Details**: project fields, creator display, color scheme, edit/delete actions.
+- **Project Details**: project fields, creator display, color scheme, edit, complete/reopen, and delete actions.
 - **Add Task**: task creation form.
 - **New Project**: project creation form.
 - **Comments**: task comment form and active comment list.

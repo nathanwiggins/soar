@@ -423,3 +423,56 @@ function updateProjectDueDate(projectId, dueDate) {
     });
   }
 }
+function setProjectCompletion(projectId, completed) {
+  const normalizedProjectId = projectId ? projectId.toString().trim() : '';
+  if (!normalizedProjectId) {
+    return JSON.stringify({ success: false, error: 'Project ID is required.' });
+  }
+
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Projects');
+  if (!sheet) {
+    return JSON.stringify({ success: false, error: 'Projects sheet was not found.' });
+  }
+
+  try {
+    const data = sheet.getDataRange().getValues();
+    if (data.length <= 1) throw new Error('Projects sheet has no data rows.');
+
+    const headers = data[0];
+    const headerIndex = getHeaderIndex(headers);
+    if (headerIndex.Project_ID === undefined || headerIndex.Status === undefined) {
+      throw new Error('Projects sheet is missing Project_ID or Status column.');
+    }
+
+    const rowIndex = data.findIndex((row, index) => index > 0 && (row[headerIndex.Project_ID] || '').toString().trim() === normalizedProjectId);
+    if (rowIndex < 0) throw new Error('Project not found.');
+
+    if (headerIndex.Creator_ID !== undefined) {
+      const currentUserId = getCurrentUserIdByEmail(normalizeEmail(getCurrentUser()));
+      const projectCreatorId = (data[rowIndex][headerIndex.Creator_ID] || '').toString().trim();
+      if (projectCreatorId !== (currentUserId || '').toString().trim()) {
+        return JSON.stringify({ success: false, error: 'Only the project creator can complete or reopen this project.' });
+      }
+    }
+
+    const updatedRow = data[rowIndex].slice();
+    updatedRow[headerIndex.Status] = completed ? 'Completed' : 'In Progress';
+    updateRowValues(sheet, rowIndex + 1, updatedRow);
+    invalidateTableCache('Projects');
+
+    const updatedProject = {};
+    headers.forEach((header, index) => {
+      const value = updatedRow[index];
+      updatedProject[header] = header === 'Due_Date'
+        ? serializeDateOnlyForClient(value)
+        : (value instanceof Date ? value.toISOString() : value);
+    });
+
+    return JSON.stringify({ success: true, project: updatedProject });
+  } catch (error) {
+    return JSON.stringify({
+      success: false,
+      error: error && error.message ? error.message : 'Failed to update project.'
+    });
+  }
+}
