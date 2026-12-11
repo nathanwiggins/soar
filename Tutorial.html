@@ -124,7 +124,7 @@ Hover a task card (active or completed) and press **Delete** or **Backspace** to
 4. Complete fields:
    - **Project Title**: required; placeholder **Enter project title**.
    - **Due Date**: optional date picker.
-   - **Status**: `Not Started`, `In Progress`, `Completed`, or `Delayed`.
+   - **Status**: `Not Started`, `In Progress`, or `Delayed`. A project can only be marked `Completed` later with **Complete Project**.
    - **Color Scheme**: `SUU Red (Default)`, `Sunset Orange`, `Amber Gold`, `Emerald Green`, `Ocean Teal`, `Sky Blue`, `Deep Indigo`, `Soft Violet`, `Rose Pink`, or `Pearl White`.
    - **Description**: optional; placeholder **Describe the project**.
    - **Public Project**: optional toggle. When on, a share picker (type a name or email) lets you pick which users the project is shared with. See [Public Projects and Task Claiming](#public-projects-and-task-claiming).
@@ -145,7 +145,7 @@ What SOAR records:
 4. Edit fields:
    - **Project Title**
    - **Date Due**
-   - **Status**
+   - **Status**: `Not Started`, `In Progress`, or `Delayed`. `Completed` isn't offered here; use **Complete Project** and **Reopen Project** instead. For a completed project, the field shows `Completed` and is locked.
    - **Color Scheme**
    - **Created By** (display-only)
    - **Description**
@@ -502,7 +502,7 @@ Footer buttons:
 
 ✅ **Create & Track Projects**
 - Required title plus optional description and due date.
-- Status options: `Not Started`, `In Progress`, `Completed`, `Delayed`.
+- Status options: `Not Started`, `In Progress`, `Completed`, `Delayed`. `Completed` is set only with **Complete Project**, not from the New Project or Edit Project forms.
 - Project color schemes: `suu_red` (default), `sunset_orange`, `amber_gold`, `emerald_green`, `ocean_teal`, `sky_blue`, `deep_indigo`, `soft_violet`, `rose_pink`, `pearl_white` — 10 curated options.
 - Auto-populated creation date and creator tracking.
 - Project creator is automatically assigned to the project.
@@ -542,7 +542,7 @@ Footer buttons:
   - In **Task Details**, click **Add to To-Do** (visible when not editing) to link the task.
   - In **Task Details**, hover a subtask row and click the checklist icon to link the subtask.
 - Linked items are bidirectional: completing a linked item in the To-Do list updates the original entity's status, and vice versa (status changes on the board are reflected in the To-Do list the next time it syncs).
-  - Checking off a linked project sets its status to **Completed**; unchecking sets it to **Not Started**.
+  - Checking off a linked project completes it, the same as **Complete Project**; unchecking reopens it to **In Progress**. Only the project creator can do this; for anyone else the check is undone and an error message appears.
   - Checking off a linked task sets its status to **Complete**; unchecking sets it to **Not Started**.
   - Checking off a linked subtask sets its status to **Complete**; unchecking sets it to **Incomplete**.
 - Buttons change to **In To-Do** (green) once an item is already in the list.

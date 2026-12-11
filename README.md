@@ -144,10 +144,10 @@ The **To-Do List** is a personal checklist stored per user in Script Properties.
 
 - **Adding plain text items**: type in the input field at the bottom of the panel and press Enter or the **+** button.
 - **Adding linked items**: open the **Project Details**, **Task Details**, or task's subtask list, then click **Add to To-Do**. Linked items sync their completion state with the original entity — checking one off in either location completes it globally:
-  - Checking off a linked **project** sets its status to **Completed**.
+  - Checking off a linked **project** completes it, the same as **Complete Project**. Only the project creator can do this; for anyone else the check is undone and an error message appears.
   - Checking off a linked **task** sets its status to **Complete**.
   - Checking off a linked **subtask** sets its status to **Complete**.
-  - Unchecking a linked item resets its status to **Not Started** (projects and tasks) or **Incomplete** (subtasks).
+  - Unchecking a linked item reopens a project to **In Progress**, and resets a task to **Not Started** or a subtask to **Incomplete**.
 - **Removing an item**: hover the row and click the trash icon.
 - **Clearing the list**: click the reset icon in the sidebar header, then confirm. This removes all items without changing the originals.
 - Completed items remain in the list with a strikethrough until explicitly removed or the list is reset.
@@ -252,7 +252,7 @@ Hover a task card (active or completed) and press **Delete** or **Backspace** to
 4. Complete fields:
    - **Project Title**: required; placeholder **Enter project title**.
    - **Due Date**: optional date picker.
-   - **Status**: `Not Started`, `In Progress`, `Completed`, or `Delayed`.
+   - **Status**: `Not Started`, `In Progress`, or `Delayed`. A project can only be marked `Completed` later with **Complete Project**.
    - **Color Scheme**: `SUU Red (Default)`, `Sunset Orange`, `Amber Gold`, `Emerald Green`, `Ocean Teal`, `Sky Blue`, `Deep Indigo`, `Soft Violet`, `Rose Pink`, or `Pearl White`.
    - **Description**: optional; placeholder **Describe the project**.
    - **Public Project**: optional toggle. When on, a share picker (type a name or email) lets you pick which users the project is shared with. See [Public Projects and Task Claiming](#public-projects-and-task-claiming).
@@ -273,7 +273,7 @@ What SOAR records:
 4. Edit fields:
    - **Project Title**
    - **Date Due**
-   - **Status**
+   - **Status**: `Not Started`, `In Progress`, or `Delayed`. `Completed` isn't offered here; use **Complete Project** and **Reopen Project** instead. For a completed project, the field shows `Completed` and is locked.
    - **Color Scheme**
    - **Created By** (display-only)
    - **Description**
@@ -347,7 +347,7 @@ Footer buttons:
 
 - **Complete Task**: sets the task status to `Complete`, records `Completed_By`, and records `Completed_At`.
 - **Complete**: displayed in the same button position when the task is already complete.
-- **Delete Task**: after a confirmation, deletes the task and related assignments. Only visible to the task creator. The task disappears right away and a toast says **Task deleted — press Cmd/Ctrl+Z to undo.** For 6 seconds, **Cmd/Ctrl+Z** restores it; after that the delete is sent to the server. Pending deletes are also sent if the page is closed. If the server rejects the delete, the task is restored and an error toast appears. The **Delete**/**Backspace** keyboard shortcut uses the same flow.
+- **Delete Task**: after a confirmation, deletes the task and related assignments. Only visible to the task creator. The task disappears right away and a toast says **Task deleted — press Cmd/Ctrl+Z to undo.** For 6 seconds, **Cmd/Ctrl+Z** restores it; after that the delete is sent to the server. SOAR also tries to send pending deletes when the page is closed, but a delete made just before closing may not be saved, and the task will come back. If the server rejects the delete, the task is restored and an error toast appears. The **Delete**/**Backspace** keyboard shortcut uses the same flow.
 - **Duplicate Task**: opens a **Duplicate into** menu listing the current project (labeled **This project**) followed by every other project visible to you, sorted by title. Picking a project creates an independent copy of the task, including its assignees and subtasks, in that project via `duplicateTask(taskId, targetProjectId)`. You do not need to own the target project. A copy in the same project keeps the original due date; a copy in a different project starts with no due date so you can set one that fits that project. When copying into a different project, only assignees you are allowed to assign (yourself and your reporting chain) are kept; if none remain, you become the assignee. Public Projects are labeled **Public** in the menu.
 - **Save Changes**: saves edits. Changes, including newly added subtasks, appear immediately and the modal stays open; if the save fails, everything reverts and an error toast appears.
 - **Cancel**: cancels edit mode.
@@ -628,7 +628,7 @@ Footer buttons:
 
 ✅ **Create & Track Projects**
 - Required title plus optional description and due date.
-- Status options: `Not Started`, `In Progress`, `Completed`, `Delayed`.
+- Status options: `Not Started`, `In Progress`, `Completed`, `Delayed`. `Completed` is set only with **Complete Project**, not from the New Project or Edit Project forms.
 - Project color schemes: `suu_red` (default), `sunset_orange`, `amber_gold`, `emerald_green`, `ocean_teal`, `sky_blue`, `deep_indigo`, `soft_violet`, `rose_pink`, `pearl_white` — 10 curated options.
 - Auto-populated creation date and creator tracking.
 - Project creator is automatically assigned to the project.
@@ -972,7 +972,7 @@ Generated by Apps Script with synchronized locking to prevent race conditions.
 | `Project_ID` | String, auto-increment | Format: `P-00000000` | No |
 | `Project_Title` | String | Display title | No |
 | `Description` | String | Goals and scope | Yes |
-| `Status` | String | `Not Started`, `In Progress`, `Completed`, `Delayed` | No |
+| `Status` | String | `Not Started`, `In Progress`, `Completed`, `Delayed` (`Completed` is set only by `setProjectCompletion`) | No |
 | `Created_Date` | DateTime | Auto-populated at creation | No |
 | `Due_Date` | Date | Planned completion date | Yes |
 | `Creator_ID` | String, User_ID reference | Project creator | No |
@@ -1236,7 +1236,7 @@ Creates a new project and assigns it to the creator.
 **Parameters**:
 - `projectInput.projectTitle` (string): required project title.
 - `projectInput.description` (string, optional): project description.
-- `projectInput.status` (string): `Not Started`, `In Progress`, `Completed`, or `Delayed`.
+- `projectInput.status` (string): `Not Started`, `In Progress`, or `Delayed`. `Completed` is saved as `Not Started`; use `setProjectCompletion()` to complete a project.
 - `projectInput.dueDate` (string, optional): `YYYY-MM-DD`.
 - `projectInput.colorScheme` (string, optional): one of the 10 color scheme keys — `suu_red`, `sunset_orange`, `amber_gold`, `emerald_green`, `ocean_teal`, `sky_blue`, `deep_indigo`, `soft_violet`, `rose_pink`, `pearl_white`; defaults to `suu_red`.
 - `projectInput.isPublic` (boolean, optional): marks the project as a Public Project.
@@ -1251,7 +1251,7 @@ Updates project metadata.
 - `projectId` (string): Project_ID to update.
 - `projectInput.projectTitle`, `description`, `status`, `dueDate`, `colorScheme`, `isPublic`, `sharedUserIds`.
 
-**Net Effect**: Replaces the project's `Project_Shares` rows with `sharedUserIds` when `isPublic` is true, or clears them when false. Returns `{success: false, error: '...'}` without writing anything if `isPublic` is being turned off while the project still has unclaimed tasks (see `getUnclaimedTaskIdsForProject`).
+**Net Effect**: Replaces the project's `Project_Shares` rows with `sharedUserIds` when `isPublic` is true, or clears them when false. `status` can't complete or reopen a project: a completed project keeps its `Completed` status, and a request to set `Completed` on an open project keeps its current status. Use `setProjectCompletion()` for both. Returns `{success: false, error: '...'}` without writing anything if `isPublic` is being turned off while the project still has unclaimed tasks (see `getUnclaimedTaskIdsForProject`).
 
 **Returns**: `{success: true, project: {...}, shares: [...]}`
 
@@ -1480,7 +1480,7 @@ Appends an item linked to a project, task, or subtask. Uses the client-supplied 
 **Returns**: `{success: true, items: [...], alreadyLinked?: true}`
 
 #### `toggleTodoItemComplete(itemId, completed)`
-Sets an item's `completed` flag. For a linked item whose entity still exists, also updates the entity's status (`Complete`/`Not Started` for tasks via `updateTaskStatus`, `Completed`/`Not Started` for projects, `Complete`/`Incomplete` for subtasks). If that status update fails, the To-Do item is left unchanged and the error is returned.
+Sets an item's `completed` flag. For a linked item whose entity still exists, also updates the entity's status (`Complete`/`Not Started` for tasks via `updateTaskStatus`, `setProjectCompletion` for projects, which only the project creator may do, `Complete`/`Incomplete` for subtasks). If that status update fails, the To-Do item is left unchanged and the error is returned.
 
 **Returns**: `{success: true, items: [...], task: {...} | null}`, where `task` is the updated task row for linked task items.
 

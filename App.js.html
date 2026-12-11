@@ -5439,7 +5439,7 @@
           const projectIndex = projects.value.findIndex((p) => idsMatch(p.Project_ID, item.linkedId));
           if (projectIndex < 0) return () => {};
           const previousStatus = projects.value[projectIndex].Status;
-          projects.value.splice(projectIndex, 1, { ...projects.value[projectIndex], Status: completed ? 'Completed' : 'Not Started' });
+          projects.value.splice(projectIndex, 1, { ...projects.value[projectIndex], Status: completed ? 'Completed' : 'In Progress' });
           return () => {
             const latestIndex = projects.value.findIndex((p) => idsMatch(p.Project_ID, item.linkedId));
             if (latestIndex >= 0) projects.value.splice(latestIndex, 1, { ...projects.value[latestIndex], Status: previousStatus });

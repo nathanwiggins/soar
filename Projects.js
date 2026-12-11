@@ -76,7 +76,8 @@ function createProject(projectInput) {
 
     const newRow = new Array(headers.length).fill('');
     const now = new Date();
-    const status = normalizeStatusValue(projectInput ? projectInput.status : '');
+    const requestedStatus = normalizeStatusValue(projectInput ? projectInput.status : '');
+    const status = isTaskCompleteStatus(requestedStatus) ? 'Not Started' : requestedStatus;
     const description = projectInput && projectInput.description ? projectInput.description.toString().trim() : '';
     const parsedDueDate = parseDateInput(projectInput ? projectInput.dueDate : '');
     const hasValidDueDate = parsedDueDate && parsedDueDate.toString() !== 'Invalid Date';
@@ -194,7 +195,13 @@ function updateProject(projectId, projectInput) {
       throw new Error('Project not found.');
     }
 
-    const status = normalizeStatusValue(projectInput ? projectInput.status : '');
+    const requestedStatus = normalizeStatusValue(projectInput ? projectInput.status : '');
+    const previousStatus = headerIndex.Status !== undefined
+      ? (data[projectRowIndex][headerIndex.Status] || '').toString().trim()
+      : '';
+    const status = isTaskCompleteStatus(previousStatus)
+      ? previousStatus
+      : (isTaskCompleteStatus(requestedStatus) ? (previousStatus || 'Not Started') : requestedStatus);
     const description = projectInput && projectInput.description ? projectInput.description.toString().trim() : '';
     const parsedDueDate = parseDateInput(projectInput ? projectInput.dueDate : '');
     const hasValidDueDate = parsedDueDate && parsedDueDate.toString() !== 'Invalid Date';
