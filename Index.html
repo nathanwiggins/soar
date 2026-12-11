@@ -280,7 +280,7 @@
           @click.prevent="setActiveTab('past-assignments')"
           :class="currentTab === 'past-assignments' ? 'bg-[#DB0000]/10 text-[#DB0000] font-medium' : (isDarkMode ? 'text-gray-300 hover:bg-gray-800' : 'text-gray-600 hover:bg-gray-50')"
           class="flex items-center px-4 py-3 rounded-lg transition-colors">
-          <i class="fa-solid fa-box-archive w-6" v-once></i> <span v-once>Past Assignments</span>
+          <i class="fa-solid fa-circle-check w-6" v-once></i> <span v-once>Completed Tasks</span>
         </a>
         <a
           href="#"
@@ -347,7 +347,7 @@
             <i :class="isSidebarVisible ? 'fa-solid fa-angles-left' : 'fa-solid fa-bars'"></i>
           </button>
           <h2 :class="isDarkMode ? 'text-gray-100' : 'text-black'" class="text-xl font-semibold">
-            {{ currentTab === 'supervisor-view' ? 'Supervisor Tools' : (currentTab === 'calendar' ? 'Calendar' : (currentTab === 'past-assignments' ? 'Past Assignments' : (currentTab === 'completed-projects' ? 'Completed Projects' : (currentTab === 'agendas' ? 'Meeting Agendas' : 'Project Board')))) }}
+            {{ currentTab === 'supervisor-view' ? 'Supervisor Tools' : (currentTab === 'calendar' ? 'Calendar' : (currentTab === 'past-assignments' ? 'Completed Tasks' : (currentTab === 'completed-projects' ? 'Completed Projects' : (currentTab === 'agendas' ? 'Meeting Agendas' : 'Project Board')))) }}
           </h2>
         </div>
         <div class="flex items-center gap-3">
@@ -792,7 +792,7 @@
         :class="isDarkMode ? 'bg-gray-950' : 'bg-gray-50/50'"
         class="flex-1 overflow-auto p-8 transition-colors duration-200">
         <div v-if="pastAssignments.length === 0" :class="isDarkMode ? 'bg-gray-900 border-gray-700 text-gray-300' : 'bg-white border-gray-200 text-gray-600'" class="w-full max-w-xl rounded-xl border p-6 shadow-sm">
-          <p class="font-semibold mb-1">No past assignments yet.</p>
+          <p class="font-semibold mb-1">No completed tasks yet.</p>
           <p class="text-sm">Completed tasks will appear here automatically.</p>
         </div>
 

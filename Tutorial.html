@@ -31,7 +31,7 @@ Pop-up windows (modals) such as **Task Details**, **Project Details**, **Comment
 - **Project Board**: The default work board. Shows project columns and task cards.
 - **Supervisor Tools**: Only available to users who have direct reports. Shows selected direct reports' assigned work, with an **Active / Completed** toggle to switch between open tasks and completed (past) assignments.
 - **Calendar**: Month view of project due dates and task due dates, with an optional multi-month scroll view.
-- **Past Assignments**: Completed tasks assigned to the current user.
+- **Completed Tasks**: Completed tasks assigned to the current user.
 - **Completed Projects**: Projects that have been marked complete, with their tasks, so you can look back at finished work.
 - **Meeting Agendas**: Agenda cards under **My Agendas** and **Shared With Me**.
 
@@ -77,7 +77,7 @@ By default, a user sees:
 
 Projects that have been marked complete are not shown on the **Project Board**; they move to the **Completed Projects** tab (see [Completed Projects](#completed-projects)).
 
-Completed tasks stay on the **Project Board** so you can see what you've accomplished. They appear in a green **Completed (n)** section at the bottom of their project column, below **+ Add Task**, with the most recently completed first. Each one shows a check icon, the struck-through task title, and when it was completed. Click it to open **Task Details**, or click its undo arrow (**Mark as not complete**) to set it back to `Not Started` and move it back up with the active tasks. Completed tasks can't be dragged. Use the **Show Completed / Hide Completed** button in the header to show or hide them; your choice is saved privately and completed tasks are shown by default. Completed tasks also appear in **Past Assignments** for assigned users, and in the **Completed** view of **Supervisor Tools** for their supervisors. Completed tasks are kept for 30 days after they're completed.
+Completed tasks stay on the **Project Board** so you can see what you've accomplished. They appear in a green **Completed (n)** section at the bottom of their project column, below **+ Add Task**, with the most recently completed first. Each one shows a check icon, the struck-through task title, and when it was completed. Click it to open **Task Details**, or click its undo arrow (**Mark as not complete**) to set it back to `Not Started` and move it back up with the active tasks. Completed tasks can't be dragged. Use the **Show Completed / Hide Completed** button in the header to show or hide them; your choice is saved privately and completed tasks are shown by default. Completed tasks also appear in **Completed Tasks** for assigned users, and in the **Completed** view of **Supervisor Tools** for their supervisors. Completed tasks are kept for 30 days after they're completed.
 
 Users can control which projects appear on their board using the **Hide/Show Projects** button in the top header (to the left of **New Project**). Clicking it opens a dropdown listing every visible project that isn't completed, with a checkbox. Unchecking a project hides its column from your board; checking it makes it visible again. Hidden projects still appear on the **Calendar**, since calendar visibility is controlled separately by its own **Hide/Show Projects** setting (see [Calendar](#calendar)). This setting is saved privately per user and does not affect anyone else's board.
 
@@ -231,7 +231,7 @@ While a task is syncing, the **Edit Task** button reads **Syncing...**, and **Ed
 
 Completed-task behavior:
 
-- Completed tasks assigned to you appear in **Past Assignments**.
+- Completed tasks assigned to you appear in **Completed Tasks**.
 - Completed tasks stay at the bottom of their project column on the **Project Board** (see [Visibility on Project Board](#visibility-on-project-board)).
 - Completed tasks are removed by `purgeCompletedTasksPastDue()` 30 days after they were completed (older tasks with no completion time are removed once their due date has passed). Tasks in a completed project are never removed. This depends on the daily time-driven trigger for `runDailyTriggers()` being configured in the Apps Script project, so ask your SOAR administrator if old completed tasks aren't being cleared.
 - Assignees and the task creator can receive task-completion notifications, excluding whoever completed the task.
@@ -342,11 +342,11 @@ Calendar entries (both views):
 - Click a project-due entry to open **Project Details**.
 - Click a task entry to open **Task Details**.
 
-### Past Assignments
+### Completed Tasks
 
-The **Past Assignments** tab shows completed tasks assigned to the current user.
+The **Completed Tasks** tab shows completed tasks assigned to the current user.
 
-- If there are none, SOAR displays **No past assignments yet.** and **Completed tasks will appear here automatically.**
+- If there are none, SOAR displays **No completed tasks yet.** and **Completed tasks will appear here automatically.**
 - Each completed task card shows task title, project title, a `Completed` badge, due date, and **Delete Permanently** (task creator only).
 - Click a card to open **Task Details**.
 - Click **Delete Permanently** to delete the completed task and related assignments. Only the task creator sees this button.
@@ -637,7 +637,7 @@ Footer buttons:
 - Toggle between views with the Month / Multi-month control; preference is saved per browser.
 - Click entries to open details.
 
-✅ **Past Assignments**
+✅ **Completed Tasks**
 - Completed assigned tasks.
 - Permanent deletion for completed tasks.
 
